@@ -1,3 +1,73 @@
+# Beam Remote · พัฒนาต่อบน Windows ด้วย Codex Local
+
+รีโมต YouTube บนเครือข่ายเดียวกัน รุ่นอ้างอิง 1.7.0 ผู้ใช้เลือกคลิปจากมือถือ เครื่อง Player เล่นภาพและเสียงผ่านเบราว์เซอร์ มีแอป Android และชุดติดตั้งสำหรับ macOS ส่วน Windows ใช้พัฒนาและตรวจเว็บด้วย Node.js ยังไม่มีตัวติดตั้ง Windows
+
+[ย้ายโปรเจกต์และเตรียม GitHub](MIGRATION.md) · [บริบท](PROJECT_CONTEXT.md) · [งานถัดไป](TASKS.md) · [แนวทางสำหรับ Codex](AGENTS.md) · [Dependencies และตัวแปร](DEPENDENCIES.md) · [รายงานเดิม](TEST-REPORT.md)
+
+## เริ่มจากไฟล์ ZIP
+
+1. แตก Beam-Windows-Local.zip ลงในโฟลเดอร์ใหม่ เช่น C:\Projects จากนั้นเปิด **โฟลเดอร์ Beam** ที่มี package.json และ AGENTS.md ด้วย Codex Local อย่าเปิดโปรเจกต์ใน ZIP โดยตรง
+2. ติดตั้ง Git for Windows และ Node.js 24 LTS พร้อม npm ถ้ายังไม่มี เปิด PowerShell ที่รากโปรเจกต์
+3. ใช้คำสั่งด้านล่างสำหรับสำเนาใหม่ npm ci สร้าง node_modules ตรงตาม lockfile และแทนที่ node_modules ที่มีอยู่ อย่าใช้ในโฟลเดอร์ที่เก็บการแก้ไข dependencies ด้วยมือ
+
+```powershell
+git status --short --branch
+git log -3 --oneline
+node --version
+npm.cmd --version
+npm.cmd ci
+npm.cmd run test:unit
+npm.cmd run verify:mac
+```
+
+หาก git status หารีโปไม่พบ ให้ใช้วิธีนำเข้าจาก Git bundle ใน [MIGRATION.md](MIGRATION.md) อย่าเริ่มประวัติ Git ใหม่ทับโฟลเดอร์เดิม
+
+## เปิดเพื่อพัฒนาเมื่อพร้อม
+
+ไม่ต้องมีไฟล์ .env หากใช้ค่าเริ่มต้น ถ้าจะปรับพอร์ตหรือตั้งค่าเพิ่มเติม ให้คัดลอกไฟล์ตัวอย่างเฉพาะเมื่อยังไม่มีไฟล์ตั้งค่า
+
+```powershell
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+npm.cmd run dev
+```
+
+- ใช้ URL ที่โปรแกรมพิมพ์ใน Terminal โดยปกติคือ [Player บนเครื่องนี้](http://127.0.0.1:43880/player) ข้อความนำหน้าอาจเขียนว่า Mac แม้รันจาก Windows ถ้าพอร์ตเปลี่ยนให้ใช้เลขจาก Terminal ห้ามแทน 127.0.0.1 ด้วย localhost เพราะมีการตรวจ Host
+- ที่หน้าจอ Player เลือกจับคู่มือถือ สแกน QR ด้วยกล้องระบบของมือถือ หรือเปิด URL ที่ตรงกับ IPv4 ของเครื่องบน Wi-Fi เดียวกันแล้วกรอก PIN ห้ามใช้ 127.0.0.1 บนมือถือเพื่อเข้าถึงคอมพิวเตอร์
+- ถ้า Windows Firewall ถาม ให้พิจารณาอนุญาตเฉพาะเครือข่ายส่วนตัวที่ไว้ใจได้ ห้ามปิด Firewall ทั้งระบบ ถ้ามือถือเข้าไม่ได้ให้ตรวจ Guest Wi-Fi การแยกอุปกรณ์ และพอร์ตจาก Terminal
+- คลังตัวอย่างใช้ได้โดยไม่มี API Key ถ้าต้องการแสดงผลออนไลน์ในหน้า QR โดยตรง ตั้งคีย์ใน [หน้าค้นหาฝั่ง Player](http://127.0.0.1:43880/search-settings) ตามพอร์ตจริง การเล่นวิดีโอใช้การเชื่อมต่อ YouTube
+- เปลี่ยนโค้ด Node แล้วหยุดด้วย Ctrl+C และเริ่มใหม่ แก้ไฟล์ public/ แล้วโหลดหน้าใหม่ได้ ปิดระบบที่ Player หรือใช้ Ctrl+C เมื่อเลิกงาน
+- Bonjour ผ่าน dns-sd การป้องกันพักเครื่องด้วย caffeinate และการเปิด YouTube ผ่าน /usr/bin/open ออกแบบสำหรับ Mac บน Windows ทดสอบผ่าน IP หรือ QR และเปิดเบราว์เซอร์เอง ไม่มีการจำลองคำสั่ง macOS เหล่านี้
+
+## บิลด์และทดสอบเพิ่มเติม
+
+| คำสั่งใน PowerShell | ผล |
+| --- | --- |
+| `npm.cmd run dev` | เปิดจาก server.js โดยตรง ใช้เมื่อพัฒนา |
+| `npm.cmd run build` | สร้าง beam.cjs ทับไฟล์บันเดิลจากต้นฉบับ ต้องตรวจ diff |
+| `npm.cmd start` | เปิดจาก beam.cjs ใช้หลังบิลด์ อย่าเปิดพร้อม dev ในโฟลเดอร์เดียวกัน |
+| `npm.cmd run test:unit` | 27 การทดสอบแยกโมดูล ณ จุดส่งมอบ ไม่เปิด Player |
+| `npm.cmd test` | รวม service.test.js ซึ่งเปิดเซิร์ฟเวอร์ในโฟลเดอร์ทดสอบชั่วคราว ใช้หลัง build เมื่อพร้อมทดสอบระบบ |
+| `npm.cmd run verify:mac` | ตรวจ SHA-256 ของทรัพยากรในชุด Mac อ่านอย่างเดียว |
+| `npm.cmd run checksums:mac` | เขียน manifest ใหม่เมื่อแก้ทรัพยากรโดยตั้งใจ ตรวจ diff และ verify:mac ซ้ำ |
+
+การทดสอบด้วย Python เป็นตัวเลือกที่เปิดเบราว์เซอร์ ใช้เฉพาะเมื่อพร้อม หลังติดตั้ง Python และ dependencies ตาม [DEPENDENCIES.md](DEPENDENCIES.md) ตัวอย่างนี้ใช้ Chrome ที่ติดตั้งไว้แล้ว ปรับพาธให้ตรงกับเครื่อง
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install playwright Pillow zxing-cpp
+$Chrome = Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'
+.\.venv\Scripts\python.exe tests\browser.py $Chrome
+.\.venv\Scripts\python.exe tests\phone.py $Chrome
+```
+
+ทั้งสองสคริปต์เปิดเซิร์ฟเวอร์ชั่วคราวและต้องมี IPv4 ใน LAN ส่วน tests/live.py ใช้บริการ YouTube จริง ต้องมี Player ที่พอร์ต 43880 พร้อมอยู่แล้ว ตรวจสมมติฐานของสคริปต์เดิมก่อนใช้กับรุ่นใหม่
+
+---
+
+## คู่มือผู้ใช้เดิมสำหรับ macOS และ Android
+
+ส่วนต่อไปนี้เก็บคู่มือในชุด 1.7 เดิมไว้ครบ การสแกนที่กล่าวถึงใช้กล้องระบบหรือเบราว์เซอร์ของโทรศัพท์ ส่วนสแกนกล้องโดยตรงในแอป Beam ยังอยู่ระหว่างพัฒนา
+
 Beam Remote 1.7 สำหรับ macOS 13.5 ขึ้นไป ทั้ง Apple Silicon และ Intel
 
 ค้นหาหลังสแกน QR
