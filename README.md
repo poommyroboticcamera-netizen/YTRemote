@@ -1,4 +1,4 @@
-# Beam Remote · พัฒนาต่อบน Windows ด้วย Codex Local
+# YTRemote · Beam Remote · พัฒนาต่อบน Windows ด้วย Codex Local
 
 รีโมต YouTube บนเครือข่ายเดียวกัน รุ่นอ้างอิง 1.7.0 ผู้ใช้เลือกคลิปจากมือถือ เครื่อง Player เล่นภาพและเสียงผ่านเบราว์เซอร์ มีแอป Android และชุดติดตั้งสำหรับ macOS ส่วน Windows ใช้พัฒนาและตรวจเว็บด้วย Node.js ยังไม่มีตัวติดตั้ง Windows
 

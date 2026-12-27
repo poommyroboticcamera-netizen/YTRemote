@@ -24,28 +24,29 @@ remote ชื่อ cloud-bundle เป็นไฟล์อ้างอิง�
 
 ## เตรียม GitHub
 
-โฟลเดอร์ Cloud เดิมไม่มี .git และไม่มี remote ตั้งต้น จึงเริ่มประวัติใหม่ที่ main จากซอร์สที่ตรวจเทียบกับไฟล์รุ่น 1.7 มี commit แยกสำหรับร่าง QR และงานย้ายเครื่อง ไม่ได้สร้างรีโปบนบริการภายนอกและไม่ได้ push
+ปลายทางคือ [poommyroboticcamera-netizen/YTRemote](https://github.com/poommyroboticcamera-netizen/YTRemote) ซึ่งเป็น **Public** ในวันเตรียมย้าย โค้ดและประวัติทั้งหมดที่ push จะเปิดให้บุคคลทั่วไปเห็น ตรวจสิทธิ์เผยแพร่และความลับก่อนส่ง
 
-เมื่อต้องการเผยแพร่ ให้เลือกรีโป GitHub ที่มีสิทธิ์เขียนและยืนยันปลายทางก่อน แนะนำรีโปว่างแบบ Private สำหรับงานที่ยังไม่ได้ตรวจสิทธิ์เผยแพร่ ใช้ Git Credential Manager หรือ GitHub CLI บน Windows ห้ามฝัง token ใน URL ตัวอย่างใช้ HTTPS และอ่านชื่อรีโปจากผู้ใช้
+โฟลเดอร์ Cloud เดิมไม่มี .git จึงเริ่มประวัติ Beam จากซอร์ส 1.7 แยก commit สำหรับร่าง QR และการย้ายเครื่อง แล้วรวมประวัติ main ของ GitHub ที่มี README เริ่มต้น (90be029) ไว้ในเครื่องโดยเก็บชื่อ YTRemote และคู่มือ Beam ทั้งหมด ไม่มีการ push จริง
+
+ZIP ตั้งค่า origin ไว้แล้ว ส่วนการ clone จาก bundle ต้องเพิ่ม origin ครั้งแรก ใช้ชุดคำสั่งนี้ได้ทั้งสองกรณีใน PowerShell ที่รากโครงการ เข้าสู่ระบบผ่าน Git Credential Manager ของ Git for Windows เมื่อระบบถาม ห้ามฝัง token ใน URL
 
 ```powershell
-git remote -v
+$Repo = 'https://github.com/poommyroboticcamera-netizen/YTRemote.git'
+if (-not (git remote | Select-String -Pattern '^origin$')) { git remote add origin $Repo }
+if ((git remote get-url origin) -ne $Repo -or (git remote get-url --push origin) -ne $Repo) { throw 'Check origin URL' }
 git status --short --branch
-$Repo = Read-Host 'GitHub owner/repository'
-if ($Repo -notmatch '^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$') { throw 'Use owner/repository only' }
-if (git remote | Select-String -Pattern '^origin$') { throw 'Check the existing origin before continuing' }
-git remote add origin "https://github.com/$Repo.git"
-git remote get-url origin
-git ls-remote origin
-```
-
-หาก git ls-remote ไม่สำเร็จ ให้ตรวจการล็อกอินและสิทธิ์ หากมี refs อยู่แล้ว ให้ fetch และตรวจประวัติร่วมกับเจ้าของก่อนเลือก branch ห้าม force push หรือเขียนทับประวัติเดิม หากปลายทางว่างและยืนยันแล้ว ให้ตรวจแบบไม่เขียนก่อน
-
-```powershell
+git fetch origin main
+if ($LASTEXITCODE -ne 0) { throw 'Check GitHub access' }
+git merge-base --is-ancestor origin/main main
+if ($LASTEXITCODE -ne 0) { throw 'Review newer GitHub commits before pushing' }
+git log --graph --oneline origin/main..main
+git diff --stat origin/main...main
 git push --dry-run origin main
 ```
 
-เมื่อพร้อมส่งขึ้น GitHub จริงและได้รับอนุญาตแล้วเท่านั้น ให้ใช้ `git push --set-upstream origin main` แล้วตรวจ commit ด้วย `git ls-remote origin refs/heads/main` เปรียบเทียบกับ `git rev-parse HEAD`
+รอบเตรียมย้าย Cloud อ่าน GitHub ได้ แต่การทดสอบ push แบบ dry run ตอบ HTTP 403 จึงยังไม่ยืนยันสิทธิ์เขียนผ่าน Git หากเจอ 403 บน Windows ให้ตรวจบัญชีที่ Git Credential Manager ใช้ สิทธิ์เขียนรีโป และข้อกำหนดของ branch หากมีประวัติใหม่ให้ตรวจและรวมงานก่อน ห้าม force push
+
+เมื่อ dry run ผ่าน ตรวจการเปิดเผยซอร์สแล้ว และต้องการส่งขึ้น GitHub จริง ให้ใช้ `git push --set-upstream origin main` แล้วตรวจว่า `git ls-remote origin refs/heads/main` ตรงกับ `git rev-parse main`
 
 ## ขอบเขตการตรวจ
 
