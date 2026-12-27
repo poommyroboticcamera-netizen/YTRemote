@@ -6,6 +6,12 @@ const android = !host && navigator.userAgent.includes('BeamAndroid/')
 const inside = android && /BeamAndroid\/(?:1\.[5-9]|[2-9]\.)/.test(navigator.userAgent)
 const qrAndroid = !host && !android && /Android/i.test(navigator.userAgent)
 const words = {
+  onMac: ['เครื่องเล่น Mac', 'Mac player'],
+  navigation: ['เมนูหลัก', 'Main navigation'],
+  genres: ['แนวเพลง', 'Music genres'],
+  account: ['บัญชีและช่องที่ติดตาม', 'Account & subscriptions'],
+  help: ['วิธีค้นหาออนไลน์', 'Search options'],
+  language: ['เปลี่ยนเป็นภาษาอังกฤษ', 'Switch to Thai'],
   openBeam: ['เปิดในแอป Beam', 'Open in Beam'],
   appQuery: ['ค้นหาในแอป Beam', 'Search in Beam'],
   webYT: ['ค้นบน YouTube ↗', 'YouTube search ↗'],
@@ -59,7 +65,10 @@ const words = {
   uploads: ['วิดีโอของช่อง', 'Channel uploads'],
   newest: ['ล่าสุด', 'Latest'],
   preview: ['ตัวอย่างจากคลังในเครื่อง', 'Local previews'],
-  enterSearch: ['พิมพ์ชื่อคลิปหรือช่อง แล้วกดค้นหา', 'Enter a video or channel name and tap Search.'],
+  enterSearch: [
+    'พิมพ์ชื่อคลิปหรือช่อง แล้วกดค้นหา',
+    'Enter a video or channel name and tap Search.',
+  ],
   waitingSearch: ['รอพิมพ์เสร็จ หรือกดค้นหาได้เลย', 'Finish typing or tap Search now.'],
   webOnly: [
     'พิมพ์คำค้นแล้วกดค้นบน YouTube ↗ เพื่อดูผลออนไลน์',
@@ -207,7 +216,9 @@ const words = {
   ],
 }
 const icons = {
-  spark: 'M10 3l2.6 6.4L19 12l-6.4 2.6L10 21l-2.6-6.4L1 12l6.4-2.6zM19 2v6m-3-3h6M20 17v5m-2.5-2.5h5',
+  user: 'M16 8a4 4 0 11-8 0 4 4 0 018 0M4 21a8 8 0 0116 0',
+  spark:
+    'M10 3l2.6 6.4L19 12l-6.4 2.6L10 21l-2.6-6.4L1 12l6.4-2.6zM19 2v6m-3-3h6M20 17v5m-2.5-2.5h5',
   qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h2v3h5M14 21h3M21 21v-1M21 14h-1',
   full: 'M3 9V4h6M15 4h6v5M3 15v5h6M15 20h6v-5',
   close: 'M6 6l12 12M18 6L6 18',
@@ -255,7 +266,10 @@ function label(el, k) {
   el.setAttribute('aria-label', t(k))
   el.title = t(k)
 }
-const text = (id, value) => ($(id).textContent = value)
+function text(id, value) {
+  const el = $(id)
+  if (el.textContent !== String(value)) el.textContent = value
+}
 function node(tag, cls, value) {
   const el = document.createElement(tag)
   el.className = cls
@@ -387,6 +401,7 @@ $('host').classList.add('pairing')
 function language() {
   document.documentElement.lang = lang ? 'en' : 'th'
   text('lang', lang ? 'ไทย' : 'EN')
+  label($('lang'), 'language')
   text('kind', 'YouTube Remote · 1.7')
   all('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)))
   all('[data-ico]').forEach((el) => icon(el, el.dataset.ico))
@@ -407,18 +422,16 @@ $('lang').onclick = () => {
   language()
 }
 function statusLabel() {
-  text(
-    'status',
-    finished
-      ? t('offline')
-      : !connected
-        ? t('busy')
-        : host
-          ? t('online') + ' · ' + (st?.online || 0)
-          : st?.player
-            ? t('online')
-            : t('offline'),
-  )
+  const message = finished
+    ? t('offline')
+    : !connected
+      ? t('busy')
+      : host
+        ? t('online') + ' · ' + (st?.online || 0)
+        : st?.player
+          ? t('online')
+          : t('offline')
+  text('status', message)
   $('status').classList.toggle('ok', connected && (host || st?.player))
 }
 function toast(msg) {
@@ -680,6 +693,31 @@ $('full').onclick = async () => {
     toast(lang ? 'Use the YouTube fullscreen button' : 'ใช้ปุ่มเต็มจอในตัวเล่น YouTube')
   }
 }
+// Keep the same playback controls and socket mounted through rotation and split view.
+const dual = matchMedia('(min-width: 960px) and (min-height: 600px)')
+function updateMini() {
+  const show = !!st?.now && $('controls').hidden
+  $('mini').hidden = !show
+  document.body.classList.toggle('has-mini', show)
+}
+function layout() {
+  const split = dual.matches && view !== 'controls'
+  $('remote').classList.toggle('split', split)
+  $('controls').hidden = view !== 'controls' && !split
+  updateMini()
+}
+if (!host) {
+  if (dual.addEventListener) dual.addEventListener('change', layout)
+  else dual.addListener(layout)
+  // Font scaling and translated labels can make the dock taller than its default size.
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      const dock = $('dock')
+      const height = getComputedStyle(dock).flexDirection === 'column' ? 0 : dock.offsetHeight
+      document.body.style.setProperty('--measured-dock', height + 'px')
+    }).observe($('dock'))
+  }
+}
 function page(k) {
   view = k
   if (k !== 'library' && searchTimer) {
@@ -688,8 +726,15 @@ function page(k) {
     pendingQuery = ''
     busy = false
   }
-  for (const id of ['discover', 'controls', 'library', 'line']) $(id).hidden = id !== k
-  all('nav button').forEach((b) => b.classList.toggle('active', b.dataset.page === k))
+  $('remote').dataset.view = k
+  for (const id of ['discover', 'library', 'line']) $(id).hidden = id !== k
+  layout()
+  all('nav button').forEach((b) => {
+    const active = b.dataset.page === k
+    b.classList.toggle('active', active)
+    if (active) b.setAttribute('aria-current', 'page')
+    else b.removeAttribute('aria-current')
+  })
   window.scrollTo(0, 0)
 }
 all('nav button').forEach(
@@ -697,6 +742,7 @@ all('nav button').forEach(
     (b.onclick = () => {
       page(b.dataset.page)
       if (view === 'library') $('query').focus()
+      else $(view).focus({ preventScroll: true })
       if (view === 'discover') {
         $('query').value = ''
         resetSearch()
@@ -706,25 +752,28 @@ all('nav button').forEach(
 const thumb = (id) => 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg'
 function card(item, i, queued) {
   const c = node('article', 'card'),
-    top = node('div', 'row'),
-    pic = node('div', 'thumb'),
-    meta = node('div', 'meta')
+    top = node('button', 'row selectItem'),
+    pic = node('span', 'thumb'),
+    meta = node('span', 'meta')
   if (item.id) {
     const img = node('img', '')
     img.alt = ''
     img.src = thumb(item.id)
-    img.loading = 'lazy'
+    img.width = 320
+    img.height = 180
+    img.loading = i < 3 ? 'eager' : 'lazy'
     img.onerror = () => {
       img.style.visibility = 'hidden'
       pic.classList.add('missingArt')
     }
     pic.append(img)
-    if (item.duration || item.live) pic.append(node('em', '', item.live ? 'LIVE' : clock(item.duration)))
+    if (item.duration || item.live)
+      pic.append(node('em', '', item.live ? 'LIVE' : clock(item.duration)))
     top.append(pic)
   }
   meta.append(
     node('b', '', item.title || item.link || 'YouTube · ' + item.id),
-    node('p', '', [...new Set([item.artist || item.channel, 'YouTube'].filter(Boolean))].join(' · ')),
+    node('span', 'artist', item.artist || item.channel || 'YouTube'),
   )
   top.append(meta)
   if (item.external && !queued) {
@@ -748,31 +797,30 @@ function card(item, i, queued) {
     () => {
       send(queued ? 'pick' : 'load', queued ? { uid } : { link })
       page('controls')
+      $('controls').focus({ preventScroll: true })
     },
     true,
   )
   play.className = 'playItem'
-  top.setAttribute('role', 'button')
-  top.tabIndex = 0
   top.setAttribute('aria-label', t('load') + ' ' + (item.title || item.id || link))
   top.onclick = play.onclick
-  top.onkeydown = (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      play.click()
-    }
+  if (!queued && i === 0 && item.id) {
+    const badge = node('span', 'coverPlay')
+    icon(badge, 'play')
+    top.append(badge)
   }
   c.dataset.id = item.id || ''
   if (!queued && item.id) {
     c.classList.add('song')
     const plus = btn('add', 'add', () => send('add', { link }))
     plus.className = 'addSong'
-    plus.setAttribute('aria-label', t('add') + ' ' + item.title)
+    plus.setAttribute('aria-label', t('add') + ' ' + (item.title || item.id))
     c.append(top, plus)
     return c
   }
   actions.append(play)
   if (queued) {
+    c.dataset.uid = uid
     const up = btn('up', 'up', () => send('move', { uid, by: -1 })),
       down = btn('down', 'down', () => send('move', { uid, by: 1 }))
     up.disabled = i === 0
@@ -793,6 +841,7 @@ function drawPicks() {
   const list = ['mix', 'thai', 'world', 'chill', 'dance', 'soft', 'kpop', 'jpop']
   const strip = $('topics'),
     left = strip.scrollLeft
+  const focused = strip.contains(document.activeElement)
   strip.replaceChildren(
     ...list.map((k) => {
       const b = node('button', topic === k ? 'active' : '', t(k))
@@ -806,6 +855,7 @@ function drawPicks() {
     }),
   )
   strip.scrollLeft = left
+  if (focused) strip.querySelector('.active').focus({ preventScroll: true })
   $('picks').replaceChildren(...picks.map((v, i) => card(v, i, false)))
   if (!picks.length) $('picks').append(node('p', 'blank', t('loading')))
 }
@@ -841,6 +891,7 @@ function drawResults() {
   const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q)
   $('qrOptions').hidden = !browserOnly || link || q.length > 500
   const open = browserOnly && qrAndroid && !link && q.length <= 500 ? appLink(q) : ''
+  if (appMissing) $('help').open = true
   $('openBeam').hidden = !open
   if (open) $('openBeam').href = open
   else $('openBeam').removeAttribute('href')
@@ -914,6 +965,7 @@ $('clear').onclick = () => {
   $('query').value = ''
   resetSearch()
   page('discover')
+  $('discover').focus({ preventScroll: true })
 }
 function findSongs(submitted, online = !!st?.search, order = 'relevance') {
   const q = $('query').value.trim()
@@ -1041,6 +1093,13 @@ all('[data-skip]').forEach(
       })),
 )
 $('play').onclick = () => send(st.playing ? 'pause' : 'play')
+$('miniPlay').onclick = $('play').onclick
+$('miniNext').onclick = () => send('next')
+$('expand').onclick = () => {
+  page('controls')
+  $('play').focus({ preventScroll: true })
+}
+$('miniArt').onerror = () => ($('miniArt').hidden = true)
 $('resume').onclick = () => {
   if (ytReady) yt.playVideo()
   else location.reload()
@@ -1053,6 +1112,7 @@ for (const id of ['time', 'vol']) {
   const el = $(id)
   el.oninput = () => {
     el.drag = true
+    if (id === 'time') el.setAttribute('aria-valuetext', clock(el.value) + ' / ' + clock(el.max))
     paint(el)
     text(id === 'vol' ? 'vnum' : 'elapsed', id === 'vol' ? el.value : clock(el.value))
     if (id === 'vol' && Date.now() - volumeTime > 90) {
@@ -1092,9 +1152,13 @@ function draw() {
   countdown()
   $('notice').hidden = !problem
   if (problem) {
-    $('notice').firstElementChild.textContent = t(problem) + (error ? ' (' + error + ')' : '')
+    const message =
+      t(problem) +
+      (error ? ' (' + error + ')' : '') +
+      (locked && st.canOpen ? ' · ' + t('outside') : '')
+    const description = $('notice').firstElementChild
+    if (description.textContent !== message) description.textContent = message
     $('resume').hidden = !host || phase !== 'blocked'
-    if (locked && st.canOpen) $('notice').firstElementChild.textContent += ' · ' + t('outside')
     $('watch').hidden = !now || phase !== 'error' || (locked && st.canOpen)
     if (now) $('watch').href = 'https://www.youtube.com/watch?v=' + now.id
     if (host && document.fullscreenElement && phase !== 'playing')
@@ -1105,7 +1169,9 @@ function draw() {
     text(
       'hostInfo',
       now
-        ? [now.channel, t(phase), clock(position) + ' / ' + clock(duration)].filter(Boolean).join(' · ')
+        ? [now.channel, t(phase), clock(position) + ' / ' + clock(duration)]
+            .filter(Boolean)
+            .join(' · ')
         : t(st.online ? 'playHint' : 'waiting'),
     )
     return
@@ -1121,6 +1187,14 @@ function draw() {
   $('art').hidden = !now
   $('empty').hidden = !!now
   if (now && $('art').src !== thumb(now.id)) $('art').src = thumb(now.id)
+  updateMini()
+  if (now && $('miniArt').src !== thumb(now.id)) {
+    $('miniArt').hidden = false
+    $('miniArt').src = thumb(now.id)
+  }
+  text('miniTitle', title)
+  text('miniArtist', now?.channel || 'YouTube')
+  $('expand').setAttribute('aria-label', t('remote') + ' · ' + title)
   text('title', title)
   text('channel', now ? now.channel || 'YouTube' : t('noResults'))
   text('phase', t(phase))
@@ -1128,6 +1202,7 @@ function draw() {
   if (!$('time').drag) {
     $('time').max = duration || 1
     $('time').value = position
+    $('time').setAttribute('aria-valuetext', clock(position) + ' / ' + clock(duration))
     paint($('time'))
     text('elapsed', clock(position))
   }
@@ -1139,8 +1214,10 @@ function draw() {
   }
   const k = st.playing ? 'pause' : 'play',
     mute = document.querySelector('[data-op=mute]')
-  icon($('play'), k)
-  label($('play'), k)
+  for (const id of ['play', 'miniPlay']) {
+    icon($(id), k)
+    label($(id), k)
+  }
   icon(mute, st.muted ? 'mute' : 'volume')
   label(mute, st.muted ? 'unmute' : 'mute')
   $('play').disabled = !now && !queue.length
@@ -1148,12 +1225,32 @@ function draw() {
   document.querySelector('[data-op=next]').disabled = !queue.length && st.repeat !== 'all'
   document.querySelector('[data-op=shuffle]').classList.toggle('active', st.shuffle)
   document.querySelector('[data-op=repeat]').classList.toggle('active', st.repeat !== 'off')
+  $('miniNext').disabled = document.querySelector('[data-op=next]').disabled
+  document.querySelector('[data-op=shuffle]').setAttribute('aria-pressed', String(!!st.shuffle))
+  const repeat = document.querySelector('[data-op=repeat]')
+  repeat.setAttribute('aria-pressed', String(st.repeat !== 'off'))
+  label(repeat, st.repeat)
   text('mode', t(st.repeat))
   text('size', queue.length)
   text('queueTab', t('queue') + ' (' + queue.length + ')')
   const key = JSON.stringify(queue)
   if (lastQueue !== key) {
-    $('items').replaceChildren(...queue.map((v, i) => card(v, i, true)))
+    // Restore the same action after moving an item, or its nearest sibling after removal.
+    const focused = document.activeElement
+    const prior = focused?.closest('#items article')
+    const priorIndex = prior ? Array.from($('items').children).indexOf(prior) : -1
+    const buttonIndex = prior ? Array.from(prior.querySelectorAll('button')).indexOf(focused) : -1
+    const cards = queue.map((v, i) => card(v, i, true))
+    $('items').replaceChildren(...cards)
+    if (buttonIndex >= 0 && view === 'line') {
+      const next =
+        cards.find((c) => c.dataset.uid === prior.dataset.uid) ||
+        cards[Math.min(priorIndex, cards.length - 1)]
+      const action = next?.querySelectorAll('button')[buttonIndex]
+      const target =
+        action && !action.disabled ? action : next?.querySelector('button') || $('line')
+      target.focus()
+    }
     if (!queue.length) $('items').append(node('p', 'blank', t('emptyQueue')))
     lastQueue = key
     drawResults()
@@ -1225,7 +1322,8 @@ function setup() {
         const id = yt.getVideoData?.()?.video_id
         if (id && id !== st.now.id) return
         const next = { 0: 'ended', 1: 'playing', 2: 'paused', 3: 'loading', 5: 'ready' }[e.data]
-        if (!next || (['blocked', 'error', 'ended'].includes(phaseNow) && next !== 'playing')) return
+        if (!next || (['blocked', 'error', 'ended'].includes(phaseNow) && next !== 'playing'))
+          return
         if (next === 'ended' && !['playing', 'paused', 'loading'].includes(phaseNow)) return
         report(next)
       },

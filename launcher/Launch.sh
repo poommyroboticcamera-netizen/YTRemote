@@ -14,7 +14,14 @@ fail() {
   exit 1
 }
 trap fail ERR
-if [ -f "$DIR/.beam-remote" ] && [ -x "$DIR/node" ] && [ -f "$DIR/.app-1.7.0" ] && [ -f "$DIR/beam.cjs" ] && [ -f "$DIR/service.cjs" ]; then
+# A UI-only update can share the server version with an earlier installation.
+same_ui() {
+    local file
+    for file in index.html app.js style.css; do
+        /usr/bin/cmp -s "$RES/public/$file" "$DIR/public/$file" || return 1
+    done
+}
+if [ -f "$DIR/.beam-remote" ] && [ -x "$DIR/node" ] && [ -f "$DIR/.app-1.7.0" ] && [ -f "$DIR/beam.cjs" ] && [ -f "$DIR/service.cjs" ] && same_ui; then
     /bin/bash "$DIR/Start.command"
 else
     BEAM_APP_LAUNCH=1 /bin/bash "$RES/Install.command"
