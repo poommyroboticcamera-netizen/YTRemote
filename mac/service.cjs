@@ -30,6 +30,7 @@ async function run() {
     const log = fs.openSync('beam.log', 'w', 0o600)
     const child = spawn(process.execPath, [path.join(__dirname, 'beam.cjs')], {
       detached: true,
+      windowsHide: true,
       stdio: ['ignore', log, log],
       cwd: __dirname,
     })
@@ -43,9 +44,15 @@ async function run() {
       throw Error('เริ่มระบบไม่ได้ ตรวจพอร์ตและไฟล์ .env ใน ' + __dirname + ' ดูรายละเอียดใน beam.log')
   }
   console.log('Beam • ' + url)
-  if (process.platform === 'darwin' && process.env.BEAM_NO_OPEN !== '1') {
+  if (process.env.BEAM_NO_OPEN === '1') return
+  if (process.platform === 'darwin') {
     const chrome = spawnSync('/usr/bin/open', ['-a', 'Google Chrome', url])
     if (chrome.status !== 0) spawnSync('/usr/bin/open', [url])
+  } else if (process.platform === 'win32') {
+    const opener = path.join(process.env.SystemRoot, 'System32', 'rundll32.exe')
+    spawnSync(opener, ['url.dll,FileProtocolHandler', url], { windowsHide: true })
+  } else if (process.platform === 'linux') {
+    spawnSync('xdg-open', [url])
   }
 }
 run().catch((e) => {

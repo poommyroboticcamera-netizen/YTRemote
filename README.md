@@ -1,6 +1,22 @@
-# YTRemote · Beam Remote · พัฒนาต่อบน Windows ด้วย Codex Local
+# YTRemote · Beam Remote
 
-รีโมต YouTube บนเครือข่ายเดียวกัน รุ่นอ้างอิง 1.7.0 ผู้ใช้เลือกคลิปจากมือถือ เครื่อง Player เล่นภาพและเสียงผ่านเบราว์เซอร์ มีแอป Android และชุดติดตั้งสำหรับ macOS ส่วน Windows ใช้พัฒนาและตรวจเว็บด้วย Node.js ยังไม่มีตัวติดตั้ง Windows
+ใช้มือถือหรือแท็บเล็ตสั่งเล่น YouTube บนคอมพิวเตอร์ผ่าน Wi-Fi เดียวกัน รองรับเมนูไทยและอังกฤษ ปรับหน้าจอตามขนาดและการหมุนอุปกรณ์
+
+**[ดาวน์โหลดตัวติดตั้งจาก GitHub Releases](https://github.com/poommyroboticcamera-netizen/YTRemote/releases/tag/v1.7.0-adaptive)** · [วิธีติดตั้งทีละขั้น](INSTALL.md)
+
+| อุปกรณ์ | วิธีเริ่มใช้ |
+| --- | --- |
+| Mac Intel และ Apple Silicon | ดาวน์โหลด Mac.zip แตกไฟล์ แล้วเปิด Beam Remote.app บน macOS 13.5 ขึ้นไป |
+| Windows 10/11 | เลือก Setup.exe แบบ x64 หรือ ARM64 แล้วเปิด Beam Remote จาก Desktop |
+| Linux Desktop | เลือก tar.xz ตาม CPU แตกไฟล์แล้วใช้ sh install.sh |
+| Android 8 ขึ้นไป | ดาวน์โหลด APK หรือใช้กล้องระบบสแกน QR จากเครื่องเล่น |
+| iPhone และ iPad | สแกน QR เปิดใน Safari แล้วเลือกแชร์ → เพิ่มไปยังหน้าจอโฮม |
+
+ตัวติดตั้งอยู่ที่ลิงก์ในคำอธิบาย Release ส่วน Source code เป็นไฟล์สำหรับนักพัฒนา ชุดนี้ตรวจไฟล์บิลด์และจอจำลองแล้ว ยังต้องทดสอบบนเครื่องจริง ตัวติดตั้ง Windows ไม่มี Authenticode และ Mac ยังไม่ได้รับ Apple notarization
+
+## พัฒนาต่อใน Codex Local
+
+[บิลด์ Windows และ Linux](desktop/README.md) · [การปรับ UI ให้เหมาะกับมือถือและแท็บเล็ต](UI-REVIEW.md)
 
 [ย้ายโปรเจกต์และเตรียม GitHub](MIGRATION.md) · [บริบท](PROJECT_CONTEXT.md) · [งานถัดไป](TASKS.md) · [แนวทางสำหรับ Codex](AGENTS.md) · [Dependencies และตัวแปร](DEPENDENCIES.md) · [รายงานเดิม](TEST-REPORT.md)
 

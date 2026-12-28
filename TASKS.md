@@ -10,6 +10,12 @@
 - [x] แยกจุดเริ่มเวอร์ชัน 1.7 ออกจากงานค้างใน Git จัดคู่มือ Windows รายการ dependencies และตัวแปรสภาพแวดล้อม
 - [x] เพิ่มการทดสอบเฉพาะโมดูลแบบไม่เปิดเซิร์ฟเวอร์ผ่านคำสั่ง test:unit และคำสั่งตรวจ manifest บน Windows
 
+## แพ็กเกจ Adaptive
+
+- [x] เพิ่มสคริปต์แพ็ก Windows และ Linux ทั้ง x64 และ ARM64 พร้อม runtime ตาม [คู่มือบิลด์](desktop/README.md)
+- [ ] ทดสอบไฟล์ติดตั้ง การอัปเดต การถอน และเปิดเบราว์เซอร์บนเครื่องจริงแต่ละระบบ ตรวจการจับคู่กับ Android, iPhone และ iPad บน LAN
+- [ ] พิจารณา Authenticode สำหรับ Windows และ Developer ID กับ notarization สำหรับ Mac
+
 ## ลำดับแรกหลังย้ายเข้า Codex Local
 
 - [ ] ยืนยัน git status และ git log ในสำเนา Windows จากนั้นตรวจ npm ci, test:unit, build และ verify:mac ตาม README บันทึกผลที่ได้จริง
