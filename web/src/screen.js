@@ -38,6 +38,7 @@ window.addEventListener('message',e=>{
  }
 })
 function paint(){
+ $('display').classList.toggle('paired',paired)
  $('title').textContent=s.now?.title||s.now?.id||'ยังไม่ได้เลือกวิดีโอ'
  $('sub').textContent=s.now?[s.now.channel,phase(s)].filter(Boolean).join(' · '):'เลือกเพลงหรือคลิปจากรีโมตบนโทรศัพท์'
  $('cover').hidden=!!s.now
@@ -111,7 +112,7 @@ function send(c,immediate=false){
  try{
   const action=model.dispatch(c)
   if(c.op==='load'||c.op==='add'){
-   const item=c.op==='load'?s.now:s.queue.at(-1)
+   const item=c.op==='load'?s.now:s.queue[s.queue.length-1]
    Object.assign(item,{title:c.title||'',channel:c.channel||'',start:c.start||0})
    if(c.op==='load')s.position=item.start
   }
@@ -119,7 +120,11 @@ function send(c,immediate=false){
  }catch{paint()}
 }
 $('full').onclick=async()=>{
- try{if(document.fullscreenElement)await document.exitFullscreen();else await $('frame').requestFullscreen()}
+ try{
+  const frame=$('frame')
+  if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+  else await (frame.requestFullscreen||frame.webkitRequestFullscreen).call(frame)
+ }
  catch{$('note').hidden=false;$('note').textContent='ใช้ปุ่มเต็มจอในวิดีโอ YouTube'}
 }
 function status(text,ok=true){$('status').textContent=text;$('status').classList.toggle('ok',ok)}
@@ -151,6 +156,7 @@ async function sync(){
    after=ack=ev.seq;delay=35
   }
   if(changed||r.events.length)paint()
+  if(changed&&paired)window.scrollTo(0,0)
  }catch(e){
   if(e.message==='403'){save('beamDisplay',null);fast.close();location.reload();return}
   status('กำลังเชื่อมต่อใหม่…',false);delay=1400
@@ -175,8 +181,13 @@ async function start(){
   room={id,key:owner}
   $('roomName').textContent='Beam · '+code.slice(-4)
   $('code').textContent=code.slice(0,4)+' '+code.slice(4)
-  $('qr').src=await QRCode.toDataURL(location.origin+'/remote#'+id+'.'+invite,{width:520,margin:4,errorCorrectionLevel:'M'})
-  $('qr').hidden=false
+  try{
+   $('qr').src=await QRCode.toDataURL(location.origin+'/remote#'+id+'.'+invite,{width:520,margin:4,errorCorrectionLevel:'M'})
+   $('qr').hidden=false
+  }catch{
+   $('qrbox').hidden=true
+   $('pair').querySelector('p').textContent='เปิดเว็บ Beam บนมือถือ แล้วแตะ “ใช้เป็นรีโมต”'
+  }
   sync()
  }catch(e){status(e.message==='429'?'รอ 1 นาทีแล้วลองอีกครั้ง':'เชื่อมต่อไม่ได้',false);$('retry').hidden=false}
 }

@@ -10,7 +10,7 @@ const android = !host && navigator.userAgent.includes('BeamAndroid/')
 const inside = android && /BeamAndroid\/(?:1\.[5-9]|[2-9]\.)/.test(navigator.userAgent)
 const qrAndroid = !host && !android && /Android/i.test(navigator.userAgent)
 const words = {
-  onMac: ['แท็บเล็ต', 'Tablet player'],
+  onMac: ['จอเล่น', 'Display'],
   navigation: ['เมนูหลัก', 'Main navigation'],
   genres: ['แนวเพลง', 'Music genres'],
   account: ['บัญชีและช่องที่ติดตาม', 'Account & subscriptions'],
@@ -28,12 +28,12 @@ const words = {
     'If Beam did not open, update to Android 1.7 and open this page in Chrome, or use YouTube search ↗.',
   ],
   webSetup: [
-    'ถ้าต้องการผลในหน้า QR นี้ ให้เปิด “ตั้งค่าค้นหา YouTube” บนแท็บเล็ต แล้วบันทึก API Key ครั้งเดียว',
-    'To see results right here, save an API key in YouTube search settings on the tablet.',
+    'ถ้าต้องการผลในหน้า QR นี้ ให้เปิด “ตั้งค่าค้นหา YouTube” บนจอเล่น แล้วบันทึก API Key ครั้งเดียว',
+    'To see results right here, save an API key in YouTube search settings on the display.',
   ],
   expired: [
-    'การเชื่อมต่อจาก QR หมดอายุ ใส่ PIN จาก แท็บเล็ต เพื่อเปิดคำค้นต่อ',
-    'QR handoff expired. Enter the tablet PIN to continue your search.',
+    'การเชื่อมต่อจาก QR หมดอายุ ใส่รหัสจากจอเล่น เพื่อเปิดคำค้นต่อ',
+    'QR handoff expired. Enter the display PIN to continue your search.',
   ],
 
   feed: ['บัญชี YouTube ของฉัน', 'My YouTube account'],
@@ -45,21 +45,21 @@ const words = {
   holdSkip: ['หยุดข้าม', 'Cancel skip'],
   skipNow: ['ข้ามเลย', 'Skip now'],
   skipInfo: ['ข้ามอัตโนมัติใน {n} วินาที', 'Skipping in {n}s'],
-  openOfficial: ['เปิด YouTube บนแท็บเล็ต', 'Open YouTube on tablet'],
+  openOfficial: ['เปิด YouTube บนจอเล่น', 'Open YouTube on display'],
   official: [
-    'เปิดในเบราว์เซอร์ แท็บเล็ต แล้ว ใช้ปุ่มของ YouTube ควบคุมคลิปนี้',
-    'Opened on the tablet. Use YouTube’s controls for this video.',
+    'เปิดในเบราว์เซอร์ที่จอเล่นแล้ว ใช้ปุ่มของ YouTube ควบคุมคลิปนี้',
+    'Opened on the display. Use YouTube’s controls for this video.',
   ],
   outside: ['แท็บนี้ใช้รีโมต Beam ควบคุมไม่ได้', 'Use YouTube controls in the new tab.'],
 
   inside: ['ดูผลจากเว็บใน Beam', 'See web results in Beam'],
   inlineHint: [
-    'พิมพ์แล้วกดค้นหา เลือกคลิปแล้วกด “เล่นบนแท็บเล็ต”',
-    'Search, select a video, then tap Play on tablet.',
+    'พิมพ์แล้วกดค้นหา เลือกคลิปแล้วกด “เล่นบนจอ”',
+    'Search, select a video, then tap Play on screen.',
   ],
   onlineHint: [
-    'ค้นหา YouTube ใน Beam · แตะคลิปเพื่อเล่นบนแท็บเล็ต',
-    'Search YouTube here · Tap a video to play on tablet',
+    'ค้นหา YouTube ใน Beam · แตะคลิปเพื่อเล่นบนจอ',
+    'Search YouTube here · Tap a video to play on display',
   ],
   channelHint: [
     'พิมพ์ @ชื่อช่อง เพื่อดูวิดีโอของช่องนั้น',
@@ -95,10 +95,10 @@ const words = {
   more: ['ดูเพิ่มเติม', 'Show more'],
   retrySearch: ['ลองอีกครั้ง', 'Try again'],
   openOnly: ['ดูบน YouTube เท่านั้น ↗', 'Watch on YouTube ↗'],
-  noKey: ['ตั้งค่าคีย์บนแท็บเล็ต เพื่อดูผลออนไลน์ในรายการ', 'Set a key on the tablet for online results.'],
+  noKey: ['ตั้งค่าคีย์บนจอเล่น เพื่อดูผลออนไลน์ในรายการ', 'Set a key on the display for online results.'],
   apiKey: [
-    'ตรวจ API Key และสิทธิ์ YouTube Data API v3 บนแท็บเล็ต',
-    'Check the API key and YouTube Data API v3 permissions on the tablet.',
+    'ตรวจ API Key และสิทธิ์ YouTube Data API v3 บนจอเล่น',
+    'Check the API key and YouTube Data API v3 permissions on the display.',
   ],
   partial: [
     'ข้อมูลบางคลิปไม่ครบ ลองแตะเพื่อเล่นได้',
@@ -107,13 +107,13 @@ const words = {
   noneYT: ['ไม่พบคลิปจาก YouTube สำหรับคำนี้', 'No YouTube matches for this search.'],
   tooLong: ['กรุณาใช้คำค้นไม่เกิน 500 ตัวอักษร', 'Use a search term of up to 500 characters.'],
   opened: ['เปิดค้นหา YouTube ใน Beam แล้ว', 'YouTube search is now enabled in Beam.'],
-  ready: ['พร้อมฉายบนแท็บเล็ต', 'Ready to play'],
+  ready: ['พร้อมฉายบนจอเล่น', 'Ready to play'],
   scanHint: [
     'เปิด Beam บนมือถือ หรือสแกน QR เพื่อใช้เว็บ',
     'Open Beam on Android or scan the QR code for the web remote.',
   ],
   now: ['กำลังเล่น', 'NOW PLAYING'],
-  pair: ['จับคู่กับแท็บเล็ต', 'Pair with tablet'],
+  pair: ['จับคู่กับจอเล่น', 'Pair with display'],
   connect: ['เชื่อมต่อมือถือ', 'Connect your phone'],
   close: ['ปิด', 'Close'],
   full: ['เต็มจอ', 'Fullscreen'],
@@ -124,8 +124,8 @@ const words = {
   ],
   stopped: ['ปิด Beam แล้ว ปิดแท็บนี้ได้เลย', 'Beam has stopped. You can close this tab.'],
   same: [
-    'ใช้ Wi-Fi เดียวกัน เปิดแอป Beam เลือก แท็บเล็ต แล้วใส่ PIN หรือสแกน QR เพื่อใช้เว็บ',
-    'On the same Wi-Fi, select this tablet in Beam and enter the PIN or scan for the web remote.',
+    'ใช้กล้องมือถือสแกน QR ที่จอเล่น หรือกรอกรหัสในเว็บรีโมต',
+    'Scan the QR code using your phone camera or enter the code on the web remote.',
   ],
   noWifi: [
     'ไม่พบ IP ในวง LAN ตรวจสอบ Wi-Fi แล้วรอสักครู่',
@@ -136,7 +136,7 @@ const words = {
   revoke: ['ตัดการเชื่อมต่อ', 'Revoke'],
   offline: ['ออฟไลน์', 'Offline'],
   online: ['เชื่อมต่อแล้ว', 'Connected'],
-  enter: ['กรอกรหัส 8 หลักที่แสดงบนแท็บเล็ต', 'Enter the eight digits shown on the tablet.'],
+  enter: ['กรอกรหัส 8 หลักที่แสดงบนจอเล่น', 'Enter the eight digits shown on the display.'],
   join: ['เชื่อมต่อ', 'Connect'],
   busy: ['กำลังเชื่อมต่อ…', 'Connecting…'],
   send: ['ส่ง', 'Send'],
@@ -165,7 +165,7 @@ const words = {
   search: ['ค้นหา', 'Search'],
   add: ['เพิ่มเข้าคิว', 'Add to queue'],
   added: ['เพิ่มเข้าคิวแล้ว', 'Added to queue'],
-  load: ['เล่นบนแท็บเล็ต', 'Play on tablet'],
+  load: ['เล่นบนจอ', 'Play on screen'],
   up: ['เลื่อนขึ้น', 'Move up'],
   down: ['เลื่อนลง', 'Move down'],
   remove: ['ลบ', 'Remove'],
@@ -186,11 +186,11 @@ const words = {
     'เชื่อมต่อ YouTube ไม่สำเร็จ โปรดตรวจสอบอินเทอร์เน็ตและคีย์',
     'YouTube unavailable. Check your network and API key.',
   ],
-  quota: ['ตรวจสอบสิทธิ์และโควตา API บนแท็บเล็ต', 'Check API permissions and quota on the tablet.'],
-  noHost: ['เปิดหน้า Player บนแท็บเล็ต เพื่อเล่นวิดีโอ', 'Open the player on your tablet to play video.'],
+  quota: ['ตรวจสอบสิทธิ์และโควตา API บนจอเล่น', 'Check API permissions and quota on the display.'],
+  noHost: ['เปิดเว็บ Beam บนจอเดิม แล้วรอให้เชื่อมต่ออีกครั้ง', 'Open the player on your display to play video.'],
   blocked: [
-    'กดเล่นบนแท็บเล็ต หนึ่งครั้งเพื่ออนุญาตเสียงและวิดีโอ',
-    'Press Play on the tablet once to allow playback.',
+    'แตะปุ่มเล่นที่จอหนึ่งครั้งเพื่อเริ่มวิดีโอและเสียง',
+    'Press Play on the display once to allow playback.',
   ],
   error: [
     'เล่นไม่ได้ ลองเปิดใน YouTube หรือเลือกวิดีโออื่น',
@@ -210,7 +210,7 @@ const words = {
     'เปิดอยู่ในอีกแท็บแล้ว รีโหลดเพื่อใช้งานที่นี่',
     'Active in another tab. Reload to use this tab.',
   ],
-  revoked: ['แท็บเล็ต ยกเลิกการจับคู่แล้ว', 'Pairing revoked by tablet'],
+  revoked: ['การจับคู่หมดอายุหรือถูกยกเลิกแล้ว', 'Pairing expired or revoked'],
   noDevice: ['ยังไม่มีมือถือเชื่อมต่อ', 'No phones connected'],
   waiting: ['รอการเชื่อมต่อจากมือถือ', 'Waiting for a phone'],
   code: ['พิมพ์ PIN หรือสแกน QR อีกครั้ง', 'Enter the PIN or scan again'],
@@ -246,7 +246,8 @@ const icons = {
   add: 'M5 12h14M12 5v14',
   remove: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
 }
-let lang = localStorage.lang === 'en' ? 1 : 0
+let lang = 0
+try { lang = localStorage.lang === 'en' ? 1 : 0 } catch {}
 const t = (k) => words[k]?.[lang] || k
 function icon(el, k) {
   const solid = ['prev', 'next', 'play', 'pause'].includes(k)
@@ -389,7 +390,7 @@ function language() {
   label($('lang'), 'language')
   $('recents').setAttribute('aria-label',lang?'Recent screens':'ประวัติจอ')
   text('kind', 'YouTube Remote · Web')
-  text('apk',lang?'Download Beam 1.9 for Android':'ดาวน์โหลด Beam 1.9 สำหรับ Android')
+  text('apk',lang?'Optional Android app':'แอป Android (ทางเลือก)')
   text('back',lang?'Use as display':'เปิดเป็นจอเล่น')
   all('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)))
   all('[data-ico]').forEach((el) => icon(el, el.dataset.ico))
@@ -406,7 +407,7 @@ function language() {
 }
 $('lang').onclick = () => {
   lang = 1 - lang
-  localStorage.lang = lang ? 'en' : 'th'
+  try { localStorage.lang = lang ? 'en' : 'th' } catch {}
   language()
 }
 function statusLabel() {
@@ -1029,7 +1030,7 @@ function drawTone(){
  text('eqTitle',lang?'Equalizer':'ปรับ EQ')
  text('toneClose',lang?'Close':'ปิด')
  text('flat',lang?'Reset to 0 dB':'คืนค่า 0 dB')
- text('toneHint',!st?.eqSupported?(lang?'Use Beam 1.9 as the display on a compatible Android device and tap Enable EQ there. Browser players do not support EQ.':'เปิด Beam 1.9 บนแท็บเล็ต Android เลือก “ใช้เครื่องนี้เป็นจอเล่น” แล้วแตะ “เปิด EQ” บนจอ เบราว์เซอร์และ Android บางรุ่นไม่รองรับ') : !available?(lang?'Play a video first.':'เลือกคลิปเพื่อเริ่มเล่นก่อน'):(lang?'Each new video starts at 0 dB.':'เปลี่ยนคลิปแล้วทุกย่านจะกลับเป็น 0 dB'))
+ text('toneHint',!st?.eqSupported?(lang?'Web playback works without an app. EQ is available only on compatible Android displays running Beam with EQ enabled.':'เล่นและควบคุมผ่านเว็บได้ทันที ส่วน EQ ใช้ได้เมื่อเปิดจอเล่นในแอป Beam บน Android ที่รองรับ แล้วแตะ “เปิด EQ”') : !available?(lang?'Play a video first.':'เลือกคลิปเพื่อเริ่มเล่นก่อน'):(lang?'Each new video starts at 0 dB.':'เปลี่ยนคลิปแล้วทุกย่านจะกลับเป็น 0 dB'))
  $('bands').hidden=!available
  $('equalizer').classList.toggle('active',!!available&&st.eq?.some(n=>n!==0))
  if(available&&Date.now()>eqBusy){
@@ -1134,13 +1135,13 @@ async function pair(params){
   const r=await post('join',{key,...params})
   if(generation!==request)return
   session={id:r.id,key}
-  if(r.waiting)text('joinMsg',(lang?'Confirm on the tablet · ':'ยืนยันบนแท็บเล็ตเมื่อรหัสตรงกัน · ')+r.check)
+  if(r.waiting)text('joinMsg',(lang?'Confirm on the display · ':'ยืนยันที่จอเล่นเมื่อรหัสตรงกัน · ')+r.check)
   else save('beamRoom',session)
   schedule()
  }catch(e){
   if(generation!==request)return
   clearSession()
-  text('joinMsg',e.message==='429'?(lang?'Try again in one minute':'ลองอีกครั้งใน 1 นาที'):(lang?'Check the code or disconnect the previous phone.':'ตรวจรหัส หรือยกเลิกการจับคู่เครื่องเก่าบนแท็บเล็ตก่อน'))
+  text('joinMsg',e.message==='429'?(lang?'Try again in one minute':'ลองอีกครั้งใน 1 นาที'):(lang?'Check the code or disconnect the previous phone.':'ตรวจรหัส หรือยกเลิกการจับคู่เครื่องเก่าบนจอเล่นก่อน'))
  }
 }
 $('pinForm').onsubmit=e=>{e.preventDefault();pair({code:$('code').value})}

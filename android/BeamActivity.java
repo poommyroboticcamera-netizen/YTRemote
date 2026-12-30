@@ -228,7 +228,7 @@ public final class BeamActivity extends Activity {
         opts.setJavaScriptEnabled(true);opts.setDomStorageEnabled(true);
         opts.setAllowFileAccess(false);opts.setAllowContentAccess(false);
         opts.setMediaPlaybackRequiresUserGesture(false);
-        opts.setUserAgentString(opts.getUserAgentString()+" BeamDisplay/1.9");
+        opts.setUserAgentString(opts.getUserAgentString()+" BeamDisplay/1.9.1");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
@@ -295,11 +295,11 @@ public final class BeamActivity extends Activity {
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.beam);box.addView(mark,dp(64),dp(64));
         box.addView(text("เลือกจอที่จะเล่น",25,Color.WHITE));
         box.addView(button("สแกน QR บนจอ",RED,v->startActivityForResult(new Intent(this,ScanActivity.class),182)));
-        box.addView(button("แท็บเล็ต • ใส่รหัสหรือเชื่อมต่ออีกครั้ง",PANEL,v->select(BeamQr.WEB)));
-        box.addView(button("ประวัติจอแท็บเล็ต",PANEL,v->{handoff="history";select(BeamQr.WEB);}));
+        box.addView(button("จอเว็บ • ใส่รหัสหรือเชื่อมต่ออีกครั้ง",PANEL,v->select(BeamQr.WEB)));
+        box.addView(button("ประวัติจอเว็บ",PANEL,v->{handoff="history";select(BeamQr.WEB);}));
+        box.addView(text("เปิดลิงก์ Beam ในเบราว์เซอร์ของเครื่องที่จะเล่น ไม่ต้องติดตั้งแอปบนจอ แล้วใช้มือถือสแกน QR หรือกรอกรหัส 8 หลัก",16,DIM));
+        box.addView(button("แชร์ลิงก์เปิดจอเล่น",PANEL,v->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,BeamQr.WEB.replace("/remote","/")),"ส่งลิงก์จอเล่น"))));
         box.addView(button("ใช้เครื่องนี้เป็นจอเล่น • EQ",PANEL,v->display()));
-        box.addView(text("เปิดเว็บ Beam บนแท็บเล็ต แล้วสแกน QR หรือกรอกรหัส 8 หลัก",16,DIM));
-        box.addView(button("แชร์ลิงก์สำหรับเปิดบนแท็บเล็ต",PANEL,v->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,BeamQr.WEB.replace("/remote","/")),"ส่งลิงก์จอเล่น"))));
         box.addView(text("Mac หรือ PC",21,Color.WHITE));
         box.addView(text("เปิด Beam 1.7 บน Mac แล้วใช้ Wi-Fi เดียวกัน แตะที่อยู่ที่ตรงกับหน้า QR ของคุณ แล้วใส่ PIN ครั้งแรก",16,DIM));
         if(!shared.isEmpty())box.addView(text("มีคลิปจาก YouTube รออยู่",15,0xff77eac1));
@@ -411,7 +411,7 @@ public final class BeamActivity extends Activity {
         searchBar.setGravity(Gravity.CENTER);
         searchBar.setPadding(dp(6),dp(5),dp(6),dp(5));
         searchBar.addView(button("‹ Beam",PANEL,v->closeBrowser()));
-        Button play=button(BeamQr.WEB.equals(address)?"เล่นบนแท็บเล็ต":"เล่นบน Mac",RED,v->pick(false));
+        Button play=button(BeamQr.WEB.equals(address)?"เล่นบนจอ":"เล่นบน Mac",RED,v->pick(false));
         LinearLayout.LayoutParams mid=new LinearLayout.LayoutParams(0,-2,1);
         mid.setMargins(dp(6),0,dp(6),0);
         searchBar.addView(play,mid);
@@ -448,7 +448,7 @@ public final class BeamActivity extends Activity {
         reset();prefs.edit().putBoolean("display",false).apply();choosing=false;
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(10),dp(5),dp(10),dp(4));
         bar.addView(button("เลือกจอ",PANEL,v->choose()));
-        TextView addr=text(BeamQr.WEB.equals(address)?"แท็บเล็ต":Uri.parse(address).getHost(),12,DIM);addr.setGravity(Gravity.CENTER);
+        TextView addr=text(BeamQr.WEB.equals(address)?"จอเว็บ":Uri.parse(address).getHost(),12,DIM);addr.setGravity(Gravity.CENTER);
         bar.addView(addr,new LinearLayout.LayoutParams(0,-2,1));
         bar.addView(button("ฟีดของฉัน",RED,v->accountFeed("/")));
         root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
@@ -457,7 +457,7 @@ public final class BeamActivity extends Activity {
         WebSettings opts=web.getSettings();
         opts.setJavaScriptEnabled(true);opts.setDomStorageEnabled(true);
         opts.setAllowFileAccess(false);opts.setAllowContentAccess(false);
-        opts.setUserAgentString(opts.getUserAgentString()+" BeamAndroid/1.9");
+        opts.setUserAgentString(opts.getUserAgentString()+" BeamAndroid/1.9.1");
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 Uri u=r.getUrl();

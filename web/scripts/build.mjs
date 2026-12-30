@@ -8,11 +8,11 @@ for(const [file,mime] of Object.entries({'index.html':'text/html','remote.html':
  const route=file==='index.html'?'/':file==='remote.html'?'/remote':'/'+file
  assets[route]=[mime,read('assets/'+file,file.endsWith('png')?'base64':'utf8')]
 }
-for(const apk of ['Beam-1.8-Android.apk','Beam-1.9-Android.apk']){
+for(const apk of ['Beam-1.8-Android.apk','Beam-1.9-Android.apk','Beam-1.9.1-Android.apk']){
  if(existsSync('assets/'+apk))assets['/'+apk]=['application/vnd.android.package-archive',read('assets/'+apk,'base64')]
 }
 for(const name of ['catalog','screen','phone']){
- const out=await build({entryPoints:['src/'+name+'.js'],bundle:true,minify:true,charset:'utf8',write:false,platform:'browser'})
+ const out=await build({entryPoints:['src/'+name+'.js'],bundle:true,minify:true,target:'es2019',charset:'utf8',write:false,platform:'browser'})
  const f=out.outputFiles[0]
  assets['/'+name+'.js']=['text/javascript',name==='catalog'?gzipSync(f.contents).toString('base64'):f.text]
 }

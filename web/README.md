@@ -1,6 +1,6 @@
 # Beam Web
 
-Open https://beam-yt-remote.pgt1906.chatgpt.site on the tablet. Scan its QR using Beam Android 1.9 or a phone camera. Alternatively enter the 8-digit code at /remote and approve the matching challenge on the tablet. One controller per room. Keep the tablet foregrounded. A tap on the player may be necessary. YouTube controls availability, embedding and playback permission.
+Open https://beam-yt-remote.pgt1906.chatgpt.site/ in a modern browser on the playback device and keep it foregrounded. Use another phone’s camera to scan the QR code, or enter the 8-digit code at /remote and approve the matching challenge on the display. Neither device requires an app. A browser that allows embedded YouTube playback is required. You may need to press Play once on the display. One controller per display. If browser storage is unavailable, use the current session and pair again after closing it.
 
 Android uses its existing in-app YouTube search and system feed picker. Browser search covers the Beam metadata catalog and direct YouTube links. The catalog is loaded on the phone via a worker. The Android and desktop sources are in the parent directory. To update the Android release, verify its signature and change the versioned APK name in assets, scripts/build.mjs, src/worker.js and assets/remote.html. Never store signing credentials here.
 

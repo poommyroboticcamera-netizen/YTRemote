@@ -5,8 +5,8 @@ export default {
   if(path==='/Beam-1.8-Android.apk'&&!Object.hasOwn(assets,path)&&['GET','HEAD'].includes(req.method)){
    return Response.redirect('https://raw.githubusercontent.com/poommyroboticcamera-netizen/YTRemote/270793fc1ad38ea23838c3663ac5e52ddd91f346/Beam-1.8-Android.apk',302)
   }
-  if(path==='/Beam-1.9-Android.apk'&&!Object.hasOwn(assets,path)&&['GET','HEAD'].includes(req.method)){
-   return Response.redirect('https://beam-yt-remote.pgt1906.chatgpt.site/Beam-1.9-Android.apk',302)
+  if(['/Beam-1.9-Android.apk','/Beam-1.9.1-Android.apk'].includes(path)&&!Object.hasOwn(assets,path)&&['GET','HEAD'].includes(req.method)){
+   return Response.redirect('https://beam-yt-remote.pgt1906.chatgpt.site'+path,302)
   }
   if(!Object.hasOwn(assets,path)||!['GET','HEAD'].includes(req.method))return new Response('Not found',{status:404})
   let [mime,body]=assets[path]

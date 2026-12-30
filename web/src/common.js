@@ -1,10 +1,14 @@
 export const $=id=>document.getElementById(id)
-export const key=()=>crypto.randomUUID().replaceAll('-','')
+export const key=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
 export const time=t=>Math.floor((t||0)/60)+':'+String(Math.floor(t||0)%60).padStart(2,'0')
 export async function post(path,data){
- const res=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(9000)})
- if(!res.ok)throw Error(String(res.status))
- return res.json()
+ const controller=typeof AbortController==='function'?new AbortController():null
+ const timer=controller?setTimeout(()=>controller.abort(),9000):null
+ try{
+  const res=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:controller?.signal})
+  if(!res.ok)throw Error(String(res.status))
+  return await res.json()
+ }finally{if(timer!==null)clearTimeout(timer)}
 }
 const shapes={
  phone:'M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2M11 18h2',
@@ -49,7 +53,7 @@ export function rows(container,items,send,queue=false,append=false){
   container.append(row)
  })
 }
-export const phase=s=>({idle:'ยังไม่มีวิดีโอ',loading:'กำลังโหลด…',playing:'กำลังเล่น',paused:'หยุดชั่วคราว',ended:'เล่นจบแล้ว',blocked:'แตะเล่นบนจอแท็บเล็ต',error:[101,150].includes(s.error)?'คลิปนี้ไม่อนุญาตให้เล่นแบบฝัง ลองเลือกคลิปอื่น':'เล่นไม่ได้ ลองเลือกคลิปอื่น ('+s.error+')'})[s.phase]||''
+export const phase=s=>({idle:'ยังไม่มีวิดีโอ',loading:'กำลังโหลด…',playing:'กำลังเล่น',paused:'หยุดชั่วคราว',ended:'เล่นจบแล้ว',blocked:'แตะเล่นบนจอนี้',error:[101,150].includes(s.error)?'คลิปนี้ไม่อนุญาตให้เล่นแบบฝัง ลองเลือกคลิปอื่น':'เล่นไม่ได้ ลองเลือกคลิปอื่น ('+s.error+')'})[s.phase]||''
 export function controls(s,send){
  const toggle=$('play')
  if(toggle.dataset.state!==String(!!s.playing)){

@@ -42,7 +42,7 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
         });
         TextView title=label("สแกน QR บนจอ",25,Color.WHITE);
         title.setTypeface(Typeface.DEFAULT_BOLD);box.addView(title);
-        box.addView(label("เปิดเว็บ Beam บนแท็บเล็ต หรือหน้าจับคู่บน Mac",15,0xffc2c2ce));
+        box.addView(label("เปิดเว็บ Beam บนเครื่องที่จะเล่น หรือเปิดหน้าจับคู่บนคอมพิวเตอร์",15,0xffc2c2ce));
         preview=new FrameLayout(this);
         preview.setClipChildren(true);
         FrameLayout area=new FrameLayout(this);
