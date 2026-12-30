@@ -3,7 +3,7 @@
 ## Beam 1.8 สำหรับ Android และจอแท็บเล็ต
 
 1. [เปิด Beam บนแท็บเล็ต](https://beam-yt-remote.pgt1906.chatgpt.site/) แล้วเปิดหน้านี้ค้างไว้
-2. [ดาวน์โหลด Beam 1.8 สำหรับ Android](https://github.com/poommyroboticcamera-netizen/YTRemote/releases/download/v1.8.0/Beam-1.8-Android.apk) แล้วติดตั้งทับ Beam 1.7 ที่ใช้ลายเซ็นเดียวกัน
+2. [ดาวน์โหลด Beam 1.8 สำหรับ Android](https://raw.githubusercontent.com/poommyroboticcamera-netizen/YTRemote/270793fc1ad38ea23838c3663ac5e52ddd91f346/Beam-1.8-Android.apk) แล้วติดตั้งทับ Beam 1.7 ที่ใช้ลายเซ็นเดียวกัน
 3. ในแอปแตะ **เลือกจอ → สแกน QR บนจอ** หรือใส่รหัส 8 หลักแล้วตรวจรหัสยืนยันก่อนอนุญาตบนแท็บเล็ต
 4. ค้นหาคลิปในแอปแล้วแตะ **เล่นบนแท็บเล็ต** หากเบราว์เซอร์บล็อกการเล่นอัตโนมัติ ให้แตะเล่นบนแท็บเล็ตหนึ่งครั้ง
 
