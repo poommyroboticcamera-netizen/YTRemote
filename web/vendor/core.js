@@ -50,6 +50,7 @@ function engine() {
     rev: 0,
     playing: false,
     skipHeld: false,
+    eq: [0, 0, 0],
   }
   const restricted = () => s.phase === 'error' && [101, 150].includes(s.error)
   function skipRestricted(rev) {
@@ -71,6 +72,7 @@ function engine() {
     s.phase = 'loading'
     s.error = 0
     s.playing = true
+    s.eq = [0, 0, 0]
     s.rev++
     return 'load'
   }
@@ -91,6 +93,11 @@ function engine() {
     if (!c || typeof c !== 'object') throw Error('invalid')
     const i = s.queue.findIndex((item) => item.uid === c.uid)
     switch (c.op) {
+      case 'eq':
+        if (!s.now || !s.eqSupported || c.rev !== s.rev || !Array.isArray(c.levels) ||
+            c.levels.length !== 3 || !c.levels.every(v => Number.isInteger(v) && Math.abs(v) <= 6)) break
+        s.eq = [...c.levels]
+        return 'eq'
       case 'add':
       case 'load': {
         const link = parseLink(c.link)

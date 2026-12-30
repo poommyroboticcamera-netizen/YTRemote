@@ -1,3 +1,5 @@
+import {read,save,remember,recent,forget} from './recent.js'
+import {direct} from './direct.js'
 import {post,key as newKey} from './common.js'
 import core from '../vendor/core.js'
 'use strict'
@@ -385,8 +387,9 @@ function language() {
   document.documentElement.lang = lang ? 'en' : 'th'
   text('lang', lang ? 'ไทย' : 'EN')
   label($('lang'), 'language')
+  $('recents').setAttribute('aria-label',lang?'Recent screens':'ประวัติจอ')
   text('kind', 'YouTube Remote · Web')
-  text('apk',lang?'Download Beam 1.8 for Android':'ดาวน์โหลด Beam 1.8 สำหรับ Android')
+  text('apk',lang?'Download Beam 1.9 for Android':'ดาวน์โหลด Beam 1.9 สำหรับ Android')
   text('back',lang?'Use as display':'เปิดเป็นจอเล่น')
   all('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)))
   all('[data-ico]').forEach((el) => icon(el, el.dataset.ico))
@@ -414,7 +417,7 @@ function statusLabel() {
       : host
         ? t('online') + ' · ' + (st?.online || 0)
         : st?.player
-          ? t('online')
+          ? (link.active()?(lang?'Direct':'เชื่อมตรง'):t('online'))
           : t('offline')
   text('status', message)
   $('status').classList.toggle('ok', connected && (host || st?.player))
@@ -801,7 +804,7 @@ for (const id of ['time', 'vol']) {
     if (id === 'time') el.setAttribute('aria-valuetext', clock(el.value) + ' / ' + clock(el.max))
     paint(el)
     text(id === 'vol' ? 'vnum' : 'elapsed', id === 'vol' ? el.value : clock(el.value))
-    if (id === 'vol' && Date.now() - volumeTime > 90) {
+    if (id === 'vol' && Date.now() - volumeTime > (link.active()?75:220)) {
       send('volume', { value: +el.value })
       volumeTime = Date.now()
     }
@@ -943,7 +946,7 @@ function draw() {
   }
 }
 
-let session=null,worker=null,chain=Promise.resolve(),pollTimer
+let session=null,worker=null,pollTimer
 function catalog(message){
  if(!worker){
   worker=new Worker('/catalog.js')
@@ -972,60 +975,185 @@ function send(op,extra={}){
  }
  schedule(cmd)
 }
-function schedule(command){
- clearTimeout(pollTimer)
- const target=session
- chain=chain.then(async()=>{
-  if(!target||session!==target)return
-  try{
-   const result=await post('remote',command?{...target,nonce:newKey(),command}:target)
-   if(session!==target)return
-   if(!result.waiting){
-    const first=$('remote').hidden
-    connected=true;finished=false
-    st={queue:[],phase:'idle',volume:75,position:0,duration:0,repeat:'off',...result.state,player:result.live,search:false,canOpen:false}
-    if(first){
-     localStorage.setItem('beamRoom',JSON.stringify(target))
-     $('join').hidden=true;$('remote').hidden=false
-     if(sharedClip){$('fromYoutube').hidden=false;$('sharedArt').src=thumb(sharedClip)}
-     page(view);requestPicks()
-    }
-    draw()
-    if(command?.op==='add')toast(lang?'Added to queue':'เพิ่มในคิวแล้ว')
-   }
-  }catch(e){
-   if(e.message==='403'){resetPair(t('revoked'));return}
-   if(command)toast(lang?'Could not send. Try again.':'ส่งคำสั่งไม่ได้ ลองอีกครั้ง')
-   connected=false;finished=true;statusLabel()
+let checking=false,chain=Promise.resolve(),generation=0,eqTimer,eqRev=-1,eqBusy=0,lastFast=0
+const pending=new Map()
+const link=direct(msg=>{
+ if(!session||!connected||!msg?.state)return
+ lastFast=Date.now()
+ if(msg.ack&&pending.has(msg.ack)){
+  clearTimeout(pending.get(msg.ack));pending.delete(msg.ack)
+ }
+ applyState(msg.state,true)
+},()=>{statusLabel()})
+function clearSession(){
+ generation++;clearTimeout(pollTimer);clearTimeout(eqTimer)
+ for(const timer of pending.values())clearTimeout(timer)
+ pending.clear();checking=false;chain=Promise.resolve();link.close()
+ lastFast=0;eqRev=-1;session=null;st=null;connected=false;finished=true
+ $('remote').hidden=true;$('join').hidden=false;$('notice').hidden=true
+ $('pinForm').hidden=false;$('code').value=''
+ if($('tone').open)$('tone').close()
+ statusLabel()
+}
+function showRooms(){
+ text('roomTitle',lang?'Recent screens':'ประวัติจอ')
+ text('roomClose',lang?'Close':'ปิด')
+ text('newScreen',lang?'Pair a new screen':'จับคู่จอใหม่')
+ const list=$('recentList'),items=recent()
+ list.replaceChildren()
+ text('roomInfo',items.length?(lang?'Open Beam on the display, then tap a screen to reconnect.':'เปิด Beam บนจอเดิม แล้วแตะชื่อจอเพื่อเชื่อมต่ออีกครั้ง'):(lang?'Paired screens will appear here.':'จอที่จับคู่สำเร็จจะแสดงที่นี่'))
+ for(const item of items){
+  const row=node('article',''),open=node('button','resumeRoom',item.name)
+  const current=session?.id===item.id
+  open.append(node('small','',current&&st?.player?(lang?'Connected':'กำลังเชื่อมอยู่'):new Date(item.at).toLocaleString(lang?'en':'th-TH',{dateStyle:'short',timeStyle:'short'})))
+  open.onclick=()=>{$('rooms').close();resume(item)}
+  const remove=node('button','',lang?'Forget':'ลืมจอ')
+  remove.onclick=()=>{
+   if(!confirm(lang?'Remove the saved key on this phone? Disconnect on the display before pairing again.':'ลบข้อมูลจับคู่จากโทรศัพท์นี้? หากจะจับคู่ใหม่ ให้กดยกเลิกการจับคู่ที่จอด้วย'))return
+   forget(item.id);if(current)clearSession()
+   showRooms()
   }
-  clearTimeout(pollTimer)
-  if(session===target)pollTimer=setTimeout(()=>schedule(),document.hidden?3500:1000)
+  row.append(open,remove);list.append(row)
+ }
+ if(!$('rooms').open)$('rooms').showModal()
+}
+$('recents').onclick=showRooms
+$('roomClose').onclick=()=>$('rooms').close()
+$('newScreen').onclick=()=>{$('rooms').close();clearSession();text('joinMsg','');$('code').focus()}
+$('toneClose').onclick=()=>$('tone').close()
+$('equalizer').onclick=()=>{drawTone();$('tone').showModal()}
+const db=i=>{const v=Number($('eq'+i).value);text('db'+i,(v>0?'+':'')+v+' dB');$('eq'+i).style.setProperty('--pct',((v+6)/12*100)+'%')}
+function drawTone(){
+ const available=st?.eqSupported&&st?.player&&st?.now
+ if(eqRev!==st?.rev||!available){eqRev=st?.rev;clearTimeout(eqTimer);eqBusy=0}
+ text('eqTitle',lang?'Equalizer':'ปรับ EQ')
+ text('toneClose',lang?'Close':'ปิด')
+ text('flat',lang?'Reset to 0 dB':'คืนค่า 0 dB')
+ text('toneHint',!st?.eqSupported?(lang?'Use Beam 1.9 as the display on a compatible Android device and tap Enable EQ there. Browser players do not support EQ.':'เปิด Beam 1.9 บนแท็บเล็ต Android เลือก “ใช้เครื่องนี้เป็นจอเล่น” แล้วแตะ “เปิด EQ” บนจอ เบราว์เซอร์และ Android บางรุ่นไม่รองรับ') : !available?(lang?'Play a video first.':'เลือกคลิปเพื่อเริ่มเล่นก่อน'):(lang?'Each new video starts at 0 dB.':'เปลี่ยนคลิปแล้วทุกย่านจะกลับเป็น 0 dB'))
+ $('bands').hidden=!available
+ $('equalizer').classList.toggle('active',!!available&&st.eq?.some(n=>n!==0))
+ if(available&&Date.now()>eqBusy){
+  for(let i=0;i<3;i++){
+   text('band'+i,(lang?['Bass','Mid','Treble']:['เบส','เสียงกลาง','เสียงแหลม'])[i])
+   $('eq'+i).value=st.eq?.[i]||0;db(i)
+  }
+ }
+}
+function adjust(delay){
+ const rev=st?.rev
+ if(!st?.eqSupported||!st?.now)return
+ clearTimeout(eqTimer)
+ const levels=[0,1,2].map(i=>Number($('eq'+i).value))
+ eqBusy=Date.now()+(link.active()?300:1200)
+ eqTimer=setTimeout(()=>{if(st?.rev===rev)send('eq',{levels,rev})},delay)
+}
+for(let i=0;i<3;i++){
+ $('eq'+i).oninput=()=>{db(i);adjust(link.active()?40:160)}
+ $('eq'+i).onchange=()=>adjust(0)
+}
+$('flat').onclick=()=>{for(let i=0;i<3;i++){$('eq'+i).value=0;db(i)}adjust(0)}
+function applyState(state,live){
+ st={queue:[],phase:'idle',volume:75,position:0,duration:0,repeat:'off',...state,player:live,search:false,canOpen:false}
+ draw();drawTone()
+}
+function later(delay){
+ clearTimeout(pollTimer);pollTimer=setTimeout(()=>schedule(),delay)
+}
+function failure(e,target){
+ if(session!==target)return
+ if(e.message==='403'){
+  forget(target.id);clearSession();text('joinMsg',t('revoked'));return
+ }
+ if(e.message==='409'){toast(t('offline'));later(150);return}
+ if(!link.active()){
+  finished=true;statusLabel()
+  if($('remote').hidden)text('joinMsg',lang?'Reconnecting… Check your network.':'กำลังเชื่อมต่ออีกครั้ง ตรวจอินเทอร์เน็ตได้เลย')
+ }
+ later(1000)
+}
+function relayCommand(command,nonce,target){
+ chain=chain.then(async()=>{
+  if(session!==target)return
+  try{
+   await post('remote',{...target,nonce,command})
+   if(session===target){if(command.op==='add')toast(lang?'Added to queue':'เพิ่มในคิวแล้ว');later(160)}
+  }catch(e){if(session===target){failure(e,target);toast(lang?'Command failed':'ส่งคำสั่งไม่ได้ ลองอีกครั้ง')}}
  })
 }
-function resetPair(message){
- session=null;localStorage.removeItem('beamRoom');connected=false;finished=true;st=null
- $('pinForm').hidden=false;$('join').hidden=false;$('remote').hidden=true;$('notice').hidden=true
- text('joinMsg',message);statusLabel()
+async function schedule(command){
+ const target=session
+ if(!target)return
+ if(command){
+  const nonce=newKey()
+  if(link.send({nonce,command})){
+   const sent=Date.now()
+   pending.set(nonce,setTimeout(()=>{pending.delete(nonce);link.close();if(Date.now()-sent<3500)relayCommand(command,nonce,target);else later(0)},850))
+  }else relayCommand(command,nonce,target)
+  return
+ }
+ if(checking)return
+ checking=true;clearTimeout(pollTimer)
+ const stamp=Date.now()
+ try{
+  const result=await post('remote',target)
+  if(session!==target)return
+  if(result.waiting){later(680);return}
+  const first=$('remote').hidden
+  connected=true;finished=false
+  if(first){
+   remember(target,result.label)
+   $('join').hidden=true;$('remote').hidden=false
+   if(sharedClip){$('fromYoutube').hidden=false;$('sharedArt').src=thumb(sharedClip)}
+   page(view);requestPicks()
+  }
+  if(!link.active()||!result.live||lastFast<stamp-4500)applyState(result.state,result.live)
+  if(!result.live){
+   link.close();later(1500)
+   if(first)toast(lang?'Open Beam on the saved display. Reconnecting automatically.':'เปิด Beam บนจอเดิม แล้วรีโมตจะเชื่อมต่ออัตโนมัติ')
+   return
+  }
+  if(result.state?.answer)link.finish(result.state.answer).catch(()=>{})
+  if(!link.active())link.offer(newKey()).then(offer=>{
+   if(offer&&target===session)relayCommand({op:'offer',...offer},newKey(),target)
+  }).catch(()=>{})
+  later(document.hidden?5000:link.active()?3200:550)
+ }catch(e){failure(e,target)}
+ finally{if(session===target)checking=false}
+}
+function resume(room){
+ clearSession()
+ session={id:room.id,key:room.key}
+ $('pinForm').hidden=true;text('joinMsg',t('busy'))
+ schedule()
 }
 async function pair(params){
- $('pinForm').hidden=true
- text('joinMsg',t('busy'))
+ clearSession();const request=generation
+ $('pinForm').hidden=true;text('joinMsg',t('busy'))
  const key=newKey()
  try{
   const r=await post('join',{key,...params})
+  if(generation!==request)return
   session={id:r.id,key}
   if(r.waiting)text('joinMsg',(lang?'Confirm on the tablet · ':'ยืนยันบนแท็บเล็ตเมื่อรหัสตรงกัน · ')+r.check)
+  else save('beamRoom',session)
   schedule()
  }catch(e){
-  resetPair(e.message==='429'?(lang?'Try again in one minute':'ลองอีกครั้งใน 1 นาที'):(lang?'Check the code or disconnect the previous phone.':'ตรวจรหัส หรือยกเลิกการจับคู่เครื่องเก่าบนแท็บเล็ตก่อน'))
+  if(generation!==request)return
+  clearSession()
+  text('joinMsg',e.message==='429'?(lang?'Try again in one minute':'ลองอีกครั้งใน 1 นาที'):(lang?'Check the code or disconnect the previous phone.':'ตรวจรหัส หรือยกเลิกการจับคู่เครื่องเก่าบนแท็บเล็ตก่อน'))
  }
 }
 $('pinForm').onsubmit=e=>{e.preventDefault();pair({code:$('code').value})}
+window.addEventListener('online',()=>later(0))
+window.addEventListener('pageshow',()=>{if(session&&!checking)later(0)})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)later(0)})
 language()
 $('join').hidden=false
-try{session=JSON.parse(localStorage.getItem('beamRoom'))}catch{}
-if(/^[a-f0-9]{32}\.[a-f0-9]{32}$/.test(invite)&&session?.id!==invite.split('.')[0]){
+const previous=read('beamRoom')
+if(/^[a-f0-9]{32}\.[a-f0-9]{32}$/.test(invite)){
  const [id,token]=invite.split('.')
- pair({id,invite:token})
-}else if(session){$('pinForm').hidden=true;schedule()}
-else{finished=true;statusLabel()}
+ const saved=[previous,...recent()].find(item=>item?.id===id)
+ if(saved)resume(saved);else pair({id,invite:token})
+}else if(invite==='history'){finished=true;statusLabel();showRooms()}
+else if(previous)resume(previous)
+else{finished=true;statusLabel();if(recent().length)showRooms()}

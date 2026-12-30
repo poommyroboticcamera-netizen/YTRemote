@@ -4,10 +4,19 @@ const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('
 const idOK=s=>typeof s==='string'&&/^[0-9a-f]{32}$/.test(s)
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}})
 const deny=()=>reply({error:'invalid'},403)
-const ops=new Set(['load','add','play','pause','seek','volume','mute','prev','next','remove','pick','move','shuffle','repeat','holdSkip'])
-function clean(c){
+const pairedTTL=30*86400000
+const ops=new Set(['offer','eq','load','add','play','pause','seek','volume','mute','prev','next','remove','pick','move','shuffle','repeat','holdSkip'])
+export function clean(c){
  if(!c||!ops.has(c.op))return null
  const r={op:c.op}
+ if(c.op==='offer'){
+  if(!idOK(c.call)||typeof c.sdp!=='string'||c.sdp.length>12000||!c.sdp.startsWith('v=0')||!c.sdp.includes('m=application ')||/m=(audio|video) /.test(c.sdp))return null
+  return {op:c.op,call:c.call,sdp:c.sdp}
+ }
+ if(c.op==='eq'){
+  if(!Number.isSafeInteger(c.rev)||!Array.isArray(c.levels)||c.levels.length!==3||!c.levels.every(v=>Number.isInteger(v)&&Math.abs(v)<=6))return null
+  return {op:c.op,rev:c.rev,levels:c.levels}
+ }
  if(['load','add'].includes(c.op)){
   if(typeof c.id!=='string'||!/^[a-zA-Z0-9_-]{11}$/.test(c.id))return null
   r.link=c.id
@@ -29,7 +38,7 @@ function clean(c){
 }
 export async function relay(req,db,path){
  if(req.method!=='POST'||req.headers.get('origin')!==new URL(req.url).origin||!req.headers.get('content-type')?.startsWith('application/json'))return deny()
- const max=path==='sync'?90000:4096
+ const max=path==='sync'?160000:path==='remote'?16000:4096
  if(Number(req.headers.get('content-length'))>max)return deny()
  const buf=await req.text()
  if(new TextEncoder().encode(buf).length>max)return deny()
@@ -48,7 +57,7 @@ export async function relay(req,db,path){
  if(path==='new'){
   if(!await rate(30))return reply({error:'slow'},429)
   const id=hex(),invite=hex(), hashed=await digest(invite)
-  await db.batch([q('DELETE FROM rooms WHERE id IN (SELECT id FROM rooms WHERE seen<? LIMIT 50)',now-1800000),q('DELETE FROM limits WHERE until<?',now)])
+  await db.batch([q('DELETE FROM rooms WHERE id IN (SELECT id FROM rooms WHERE seen<? OR (guest IS NULL AND seen<?) LIMIT 50)',now-pairedTTL,now-1800000),q('DELETE FROM limits WHERE until<?',now)])
   for(let i=0;i<4;i++){
    const code=String(10000000+crypto.getRandomValues(new Uint32Array(1))[0]%90000000)
    const r=await q("INSERT OR IGNORE INTO rooms (id,code,owner,invite,seen,state) VALUES(?,?,?,?,?,'{}')",id,code,key,hashed,now).run()
@@ -68,7 +77,7 @@ export async function relay(req,db,path){
  }
  if(!idOK(b.id))return deny()
  const id=b.id
- const a=await q('SELECT * FROM rooms WHERE id=? AND seen>?',id,now-1800000).first()
+ const a=await q('SELECT * FROM rooms WHERE id=? AND seen>? AND (guest IS NOT NULL OR seen>?)',id,now-pairedTTL,now-1800000).first()
  if(!a)return deny()
  if(path==='remote'){
   if(a.waiting===key&&a.requested>now-45000)return reply({waiting:true})
@@ -79,9 +88,14 @@ export async function relay(req,db,path){
    if(!c||!idOK(b.nonce)||!live)return reply({error:'command'},409)
    await q('INSERT OR IGNORE INTO events(room,at,nonce,command) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM rooms WHERE id=? AND guest=?) AND (SELECT count(*) FROM events WHERE room=?)<120',id,now,b.nonce,JSON.stringify(c),id,key,id).run()
   }
-  return reply({live,state:JSON.parse(a.state)})
+  return reply({live,label:a.code.slice(-4),state:live?JSON.parse(a.state):{}})
  }
  if(a.owner!==key)return deny()
+ if(path==='resume'){
+  if(!a.guest)return deny()
+  await db.batch([q('DELETE FROM events WHERE room=?',id),q("UPDATE rooms SET seen=?,state='{}' WHERE id=? AND owner=?",now,id,key)])
+  return reply({paired:true,label:a.code.slice(-4)})
+ }
  if(path==='end'){
   await q('DELETE FROM rooms WHERE id=? AND owner=?',id,key).run()
   return reply({ok:true})
@@ -96,6 +110,6 @@ export async function relay(req,db,path){
  if(b.ack>0&&Number.isSafeInteger(b.ack))writes.push(q('DELETE FROM events WHERE room=? AND seq<=?',id,b.ack))
  if(state!==a.state||now-a.seen>10000)writes.push(q('UPDATE rooms SET seen=?,state=? WHERE id=?',now,state,id))
  if(writes.length)await db.batch(writes)
- const events=a.guest?(await q('SELECT seq,command FROM events WHERE room=? AND seq>? AND at>? ORDER BY seq LIMIT 30',id,Number.isSafeInteger(b.after)?b.after:0,now-20000).all()).results:[]
+ const events=a.guest?(await q('SELECT seq,nonce,command FROM events WHERE room=? AND seq>? AND at>? ORDER BY seq LIMIT 30',id,Number.isSafeInteger(b.after)?b.after:0,now-20000).all()).results:[]
  return reply({paired:!!a.guest,check:a.waiting&&a.requested>now-45000?a.waiting.slice(-4).toUpperCase():null,events})
 }

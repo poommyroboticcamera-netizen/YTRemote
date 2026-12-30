@@ -1,4 +1,4 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#100f18"><title>Beam • จอเล่นวิดีโอ</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/ui.css"><script defer src="/screen.js"></script></head>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#100f18"><title>Beam • จอเล่นวิดีโอ</title><link rel="preconnect" href="https://www.youtube.com"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/ui.css"><script defer src="/screen.js"></script></head>
 <body><div class="shell"><header><div class="brand"><img src="/icon.svg" alt="">Beam</div><span class="badge"><i data-i="screen"></i> จอเล่น</span><a class="pill" href="/remote"><i data-i="phone"></i>ใช้เป็นรีโมต</a></header>
 <main class="stage">
 <section id="theatre">
@@ -18,6 +18,6 @@
 <p>หรือเปิดหน้ารีโมตแล้วกรอกรหัส</p><strong id="code">•••• ••••</strong>
 </div>
 <div id="request" hidden><h2>อนุญาตให้ควบคุมจอ?</h2><p>ตรวจว่ารหัสนี้ตรงกับโทรศัพท์ของคุณ</p><strong id="check"></strong><button id="allow" class="primary">อนุญาต</button><button id="reject">ปฏิเสธ</button></div>
-<div id="paired" hidden><h2>คิวถัดไป <span id="count"></span></h2><div id="queue"></div><button class="pill" id="disconnect">ยกเลิกการจับคู่</button></div>
+<div id="paired" hidden><p id="roomName"></p><h2>คิวถัดไป <span id="count"></span></h2><div id="queue"></div><button class="pill" id="disconnect">ยกเลิกการจับคู่</button></div>
 <button id="retry" hidden class="pill">ลองใหม่</button></aside>
 </main></div></body></html>

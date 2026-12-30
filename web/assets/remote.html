@@ -17,6 +17,7 @@
       <div class="brand"><img src="/icon.svg" alt="" />Beam</div>
       <span id="kind"></span><span id="status" role="status"></span
       ><button hidden id="stopBeam" data-t="stopBeam"></button>
+      <button id="recents" aria-label="ประวัติจอ" aria-haspopup="dialog"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l4 2"/></svg></button>
       <button id="lang">EN</button>
     </header>
     <main id="host" hidden>
@@ -90,7 +91,7 @@
           autocomplete="one-time-code"
         /><button class="primary" data-t="join"></button>
       </form>
-      <a id="apk" hidden href="/Beam-1.8-Android.apk" download>ดาวน์โหลด Beam 1.8 สำหรับ Android</a><a id="back" href="/">เปิดเป็นจอเล่น</a><p id="joinMsg" role="alert"></p>
+      <a id="apk" hidden href="/Beam-1.9-Android.apk" download>ดาวน์โหลด Beam 1.9 สำหรับ Android</a><a id="back" href="/">เปิดเป็นจอเล่น</a><p id="joinMsg" role="alert"></p>
     </section>
     <main id="remote" hidden>
       <h1 class="sr-only">Beam</h1>
@@ -200,6 +201,7 @@
             >
           </div>
           <div class="row modes">
+            <button id="equalizer" aria-haspopup="dialog">EQ</button>
             <button data-op="shuffle" data-ico="shuffle" data-t="shuffle"></button
             ><button data-op="repeat" data-ico="repeat"><span id="mode"></span></button>
           </div>
@@ -223,5 +225,20 @@
       </div>
     </main>
     <div id="toast" role="status" hidden></div>
+  <dialog id="rooms" aria-labelledby="roomTitle">
+      <div class="row spread"><h2 id="roomTitle">ประวัติจอ</h2><button id="roomClose">ปิด</button></div>
+      <p id="roomInfo"></p><div id="recentList"></div>
+      <button class="primary" id="newScreen">จับคู่จอใหม่</button>
+    </dialog>
+    <dialog id="tone" aria-labelledby="eqTitle">
+      <div class="row spread"><h2 id="eqTitle">ปรับ EQ</h2><button id="toneClose">ปิด</button></div>
+      <p id="toneHint"></p>
+      <div id="bands">
+       <label><span id="band0">เบส</span><output id="db0"></output><input type="range" id="eq0" min="-6" max="6" value="0"></label>
+       <label><span id="band1">เสียงกลาง</span><output id="db1"></output><input type="range" id="eq1" min="-6" max="6" value="0"></label>
+       <label><span id="band2">เสียงแหลม</span><output id="db2"></output><input type="range" id="eq2" min="-6" max="6" value="0"></label>
+       <button id="flat">คืนค่า 0 dB</button>
+      </div>
+    </dialog>
   </body>
 </html>

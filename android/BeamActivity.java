@@ -174,7 +174,7 @@ public final class BeamActivity extends Activity {
         address=prefs.getBoolean("tablet",false)?BeamQr.WEB:localUrl(prefs.getString("mac",""));
         if(saved==null && fromQr(getIntent()))return;
         shared=saved==null?sharedID(getIntent()):saved.getString("share","");
-        if(address==null)choose();else remote();
+        if(prefs.getBoolean("display",false)&&shared.isEmpty())display();else if(address==null)choose();else remote();
     }
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);setIntent(intent);
@@ -187,7 +187,81 @@ public final class BeamActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);out.putString("share",shared);
     }
+    private boolean displaying;
+    private final BeamEqualizer tone=new BeamEqualizer();
+    private WebMessagePort port;
+    private Button eqButton;
+    private void notifyEq(){
+        if(eqButton!=null)eqButton.setText(tone.active()?"ปิด EQ":"เปิด EQ");
+        if(port!=null)try{port.postMessage(new WebMessage(tone.active()?"on":"off"));}catch(RuntimeException ignored){}
+    }
+    private void disableEq(){
+        tone.stop();
+        notifyEq();
+    }
+    private void toggleEq(){
+        if(tone.active()){disableEq();return;}
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("เปิด EQ สำหรับจอนี้?")
+            .setMessage("EQ อาจเปลี่ยนเสียงทั้งเครื่อง รวมถึงแอปอื่นขณะใช้ Beam รีโมตที่จับคู่จะปรับเสียงได้ เมื่อเปลี่ยนคลิปจะปรับทุกย่านเป็น 0 dB และเมื่อออกจากหน้าจอจะคืนค่าเดิม บางเครื่องไม่รองรับ")
+            .setNegativeButton("ยกเลิก",null)
+            .setPositiveButton("เปิด EQ",(d,w)->{
+                if(!displaying||port==null){toast("รอจอพร้อมแล้วลองอีกครั้ง");return;}
+                try{tone.start();notifyEq();}
+                catch(RuntimeException e){disableEq();toast("อุปกรณ์นี้ไม่รองรับ EQ ของ Beam หรือมีแอปเสียงอื่นใช้งานอยู่");}
+            }).show();
+    }
+    // Pass a private message port only to the trusted top-level display document.
+    private void display(){
+        reset();choosing=false;displaying=true;
+        prefs.edit().putBoolean("display",true).apply();
+        String url=BeamQr.WEB.replace("/remote","/");
+        LinearLayout bar=new LinearLayout(this);
+        bar.setPadding(dp(8),dp(4),dp(8),dp(4));
+        bar.addView(button("กลับไปเลือกจอ",PANEL,v->choose()));
+        bar.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
+        eqButton=button("เปิด EQ",RED,v->toggleEq());bar.addView(eqButton);
+        root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
+        web=new WebView(this);web.setBackgroundColor(BG);web.setKeepScreenOn(true);
+        root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+        WebSettings opts=web.getSettings();
+        opts.setJavaScriptEnabled(true);opts.setDomStorageEnabled(true);
+        opts.setAllowFileAccess(false);opts.setAllowContentAccess(false);
+        opts.setMediaPlaybackRequiresUserGesture(false);
+        opts.setUserAgentString(opts.getUserAgentString()+" BeamDisplay/1.9");
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
+                return r.isForMainFrame()&&!url.equals(r.getUrl().toString());
+            }
+            @Override public void onPageStarted(WebView v,String page,Bitmap icon){
+                if(v==web){disableEq();if(port!=null)port.close();port=null;}
+            }
+            @Override public void onPageFinished(WebView v,String page){
+                if(v!=web||!url.equals(page)||!url.equals(v.getUrl())||port!=null)return;
+                WebMessagePort[] pair=v.createWebMessageChannel();port=pair[0];
+                port.setWebMessageCallback(new WebMessagePort.WebMessageCallback(){
+                    @Override public void onMessage(WebMessagePort sender,WebMessage message){
+                        if(pair[0]!=port||!displaying||!tone.active())return;
+                        try{tone.set(message.getData());}catch(RuntimeException e){disableEq();toast("ไม่สามารถปรับ EQ ได้");}
+                    }
+                });
+                v.postWebMessage(new WebMessage("beam-audio",new WebMessagePort[]{pair[1]}),Uri.parse(url));
+                notifyEq();
+            }
+        });
+        web.loadUrl(url);
+    }
+    @Override protected void onPause(){
+        if(displaying)disableEq();
+        super.onPause();
+    }
     private void reset(){
+        if(displaying){
+            disableEq();eqButton=null;
+            if(port!=null)port.close();
+            port=null;displaying=false;
+        }
         stopScan();closeBrowser();root.removeAllViews();
         if(web!=null){web.stopLoading();web.destroy();web=null;}
     }
@@ -195,7 +269,14 @@ public final class BeamActivity extends Activity {
         if(url==null){toast("ตรวจ IP และพอร์ตตามที่แสดงบน Mac");return;}
         address=url;
         SharedPreferences.Editor edit=prefs.edit().putBoolean("tablet",BeamQr.WEB.equals(url));
-        if(!BeamQr.WEB.equals(url))edit.putString("mac",url);
+        if(!BeamQr.WEB.equals(url)){
+            LinkedHashSet<String> recent=new LinkedHashSet<>();
+            recent.add(url);
+            recent.add(prefs.getString("mac",""));
+            Collections.addAll(recent,prefs.getString("recent","").split(","));
+            recent.remove("");ArrayList<String> urls=new ArrayList<>(recent);
+            edit.putString("mac",url).putString("recent",android.text.TextUtils.join(",",urls.subList(0,Math.min(5,urls.size()))));
+        }
         edit.apply();remote();
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
@@ -207,7 +288,7 @@ public final class BeamActivity extends Activity {
         handoff=raw.substring(target.length()+1);select(target);
     }
     private void choose(){
-        reset();choosing=true;shown.clear();
+        reset();prefs.edit().putBoolean("display",false).apply();choosing=true;shown.clear();
         ScrollView scroll=new ScrollView(this);
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(24),dp(20),dp(20));scroll.addView(box);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
@@ -215,6 +296,8 @@ public final class BeamActivity extends Activity {
         box.addView(text("เลือกจอที่จะเล่น",25,Color.WHITE));
         box.addView(button("สแกน QR บนจอ",RED,v->startActivityForResult(new Intent(this,ScanActivity.class),182)));
         box.addView(button("แท็บเล็ต • ใส่รหัสหรือเชื่อมต่ออีกครั้ง",PANEL,v->select(BeamQr.WEB)));
+        box.addView(button("ประวัติจอแท็บเล็ต",PANEL,v->{handoff="history";select(BeamQr.WEB);}));
+        box.addView(button("ใช้เครื่องนี้เป็นจอเล่น • EQ",PANEL,v->display()));
         box.addView(text("เปิดเว็บ Beam บนแท็บเล็ต แล้วสแกน QR หรือกรอกรหัส 8 หลัก",16,DIM));
         box.addView(button("แชร์ลิงก์สำหรับเปิดบนแท็บเล็ต",PANEL,v->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,BeamQr.WEB.replace("/remote","/")),"ส่งลิงก์จอเล่น"))));
         box.addView(text("Mac หรือ PC",21,Color.WHITE));
@@ -222,6 +305,10 @@ public final class BeamActivity extends Activity {
         if(!shared.isEmpty())box.addView(text("มีคลิปจาก YouTube รออยู่",15,0xff77eac1));
         String last=localUrl(prefs.getString("mac",""));
         if(last!=null)box.addView(button("เปิดเครื่องเดิม  "+last.substring(7,last.length()-1),PANEL,v->select(last)));
+        for(String value:prefs.getString("recent","").split(",")){
+            String url=localUrl(value);
+            if(url!=null&&!url.equals(last))box.addView(button("เคยใช้  "+url.substring(7,url.length()-1),PANEL,v->select(url)));
+        }
         servers=new LinearLayout(this);servers.setOrientation(LinearLayout.VERTICAL);box.addView(servers);
         box.addView(text("ถ้าไม่พบ Mac ให้กรอกที่อยู่ใต้ QR",15,DIM));
         EditText ip=new EditText(this);ip.setSingleLine();ip.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
@@ -353,11 +440,12 @@ public final class BeamActivity extends Activity {
         browser.loadUrl(uri.toString());
     }
     @Override public void onBackPressed(){
+        if(displaying){choose();return;}
         if(browser==null){super.onBackPressed();return;}
         if(browser.canGoBack())browser.goBack();else closeBrowser();
     }
     private void remote(){
-        reset();choosing=false;
+        reset();prefs.edit().putBoolean("display",false).apply();choosing=false;
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(10),dp(5),dp(10),dp(4));
         bar.addView(button("เลือกจอ",PANEL,v->choose()));
         TextView addr=text(BeamQr.WEB.equals(address)?"แท็บเล็ต":Uri.parse(address).getHost(),12,DIM);addr.setGravity(Gravity.CENTER);
@@ -369,7 +457,7 @@ public final class BeamActivity extends Activity {
         WebSettings opts=web.getSettings();
         opts.setJavaScriptEnabled(true);opts.setDomStorageEnabled(true);
         opts.setAllowFileAccess(false);opts.setAllowContentAccess(false);
-        opts.setUserAgentString(opts.getUserAgentString()+" BeamAndroid/1.8");
+        opts.setUserAgentString(opts.getUserAgentString()+" BeamAndroid/1.9");
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 Uri u=r.getUrl();
