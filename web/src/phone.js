@@ -1030,7 +1030,16 @@ function drawTone(){
  text('eqTitle',lang?'Equalizer':'ปรับ EQ')
  text('toneClose',lang?'Close':'ปิด')
  text('flat',lang?'Reset to 0 dB':'คืนค่า 0 dB')
- text('toneHint',!st?.eqSupported?(lang?'Web playback works without an app. EQ is available only on compatible Android displays running Beam with EQ enabled.':'เล่นและควบคุมผ่านเว็บได้ทันที ส่วน EQ ใช้ได้เมื่อเปิดจอเล่นในแอป Beam บน Android ที่รองรับ แล้วแตะ “เปิด EQ”') : !available?(lang?'Play a video first.':'เลือกคลิปเพื่อเริ่มเล่นก่อน'):(lang?'Each new video starts at 0 dB.':'เปลี่ยนคลิปแล้วทุกย่านจะกลับเป็น 0 dB'))
+ let tip=lang?'EQ resets to 0 dB on each new video.':'เปลี่ยนคลิปแล้วทุกย่านจะกลับเป็น 0 dB'
+ if(!st?.player)tip=lang?'Connect to the display first.':'เชื่อมต่อจอเล่นก่อน'
+ else if(!st.eqSupported){
+  if(st.eqMode==='desktop'){
+   tip=lang?'On your computer click Enable EQ, choose the Beam player tab and share tab audio. Leave the EQ window open.':'บนคอมพิวเตอร์กด “เปิด EQ” เลือกแท็บ “Beam • จอเล่นวิดีโอ” แล้วเปิดแชร์เสียงแท็บ เปิดหน้าต่าง EQ ค้างไว้'
+  }else{
+   tip=lang?'Use a recent Chrome or Edge on Mac or Windows, or enable EQ in the Beam app on a compatible Android display.':'เปิดจอเล่นด้วย Chrome หรือ Edge รุ่นใหม่บน Mac หรือ Windows แล้วกด “เปิด EQ” หรือใช้โหมดจอเล่นในแอป Beam บน Android ที่รองรับ'
+  }
+ }else if(!available)tip=lang?'Play a video first.':'เลือกคลิปเพื่อเริ่มเล่นก่อน'
+ text('toneHint',tip)
  $('bands').hidden=!available
  $('equalizer').classList.toggle('active',!!available&&st.eq?.some(n=>n!==0))
  if(available&&Date.now()>eqBusy){

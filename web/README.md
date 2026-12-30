@@ -13,4 +13,11 @@ Open the same player in the same browser profile, or use the same Android app on
 
 Direct control uses WebRTC data only with local ICE candidates and paired HTTPS signaling. No media is sent over the data channel. Standard HTTPS polling remains available when peers cannot connect.
 
-EQ requires a compatible Android output device running Beam 1.9 in display mode. Only the display user can opt in. The Android WebView does not expose an audio session ID. This mode uses the optional, deprecated system mix effect and can affect other apps. It attempts to restore the prior effect when paused. Browser-only displays do not support EQ. The EQ is reset at every clip load. Delayed changes for an older playback revision are ignored.
+Native Android EQ requires a compatible Android output device running Beam 1.9 in display mode. Only the display user can opt in. The Android WebView does not expose an audio session ID. This mode uses the optional, deprecated system mix effect and can affect other apps. It attempts to restore the prior effect when paused. The EQ is reset at every clip load. Delayed changes for an older playback revision are ignored.
+
+
+## Desktop browser EQ
+
+On Mac or Windows open the web display in a recent Chrome or Edge. Click **เปิด EQ** and use the second window to select the **Beam • จอเล่นวิดีโอ** tab with tab audio enabled. The display registers an ephemeral capture handle for its own origin. The helper rejects other sources and disables the video track. The media stays in this window. No audio or video is recorded or transported to the remote. The helper plays the Web Audio output outside the source tab to prevent feedback. The original tab requests local audio suppression.
+
+Keep both windows open. Adjust the three bands on the paired phone or in the EQ window. Closing the window, changing the captured tab or stopping sharing releases the audio graph. The remote cannot open a capture prompt. Test with browser permissions and a user-owned clip on each target platform. Unsupported browsers keep normal playback.

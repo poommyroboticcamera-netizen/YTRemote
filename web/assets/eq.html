@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100f18">
+<title>Beam EQ • ปรับเสียง</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/ui.css?v=eq1">
+<script defer src="/eq.js?v=eq1"></script>
+</head>
+<body>
+<main class="eqPanel">
+  <div class="brand"><img src="/icon.svg" alt="">Beam EQ</div>
+  <h1 id="active">ตั้งค่า EQ</h1>
+  <section id="setup">
+    <p>เลือกเฉพาะแท็บที่เล่นวิดีโออยู่ แล้วเปิด <b>แชร์เสียงแท็บ</b> ก่อนกดแชร์</p>
+    <div class="targetTab"><img src="/icon.svg" alt="">Beam • จอเล่นวิดีโอ</div>
+    <button class="primary" id="start" disabled>เลือกแท็บ Beam</button>
+    <p class="info">เบราว์เซอร์จะขอแชร์ภาพและเสียงของแท็บ Beam ใช้เฉพาะเสียงเพื่อปรับ EQ ในเครื่อง ไม่มีการบันทึกหรือส่งภาพและเสียงไปที่อื่น</p>
+  </section>
+  <p role="status" id="message"></p>
+  <section id="mixer" hidden>
+    <p id="help"></p>
+    <fieldset id="sliders" disabled>
+      <legend>ปรับเสียง 3 ย่าน</legend>
+      <label for="gain0">เบส <small>180 Hz</small><output id="value0" for="gain0"></output></label>
+      <input type="range" min="-6" max="6" step="1" value="0" id="gain0">
+      <label for="gain1">เสียงกลาง <small>1 kHz</small><output id="value1" for="gain1"></output></label>
+      <input type="range" min="-6" max="6" step="1" value="0" id="gain1">
+      <label for="gain2">เสียงแหลม <small>4.2 kHz</small><output id="value2" for="gain2"></output></label>
+      <input type="range" min="-6" max="6" step="1" value="0" id="gain2">
+      <button class="pill" id="reset">คืนค่า 0 dB</button>
+    </fieldset>
+    <p class="info">เปิดหน้าต่างนี้ค้างไว้ขณะใช้ EQ หากปิดหน้าต่าง เสียงจะกลับไปที่จอเล่น</p>
+    <button class="pill" id="stop">หยุดแชร์และปิด EQ</button>
+  </section>
+</main>
+</body>
+</html>

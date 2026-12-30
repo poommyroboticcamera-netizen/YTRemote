@@ -1,3 +1,4 @@
+import {desktopEQ} from './eq-display.js'
 import {direct} from './direct.js'
 import {read,save} from './recent.js'
 import {clean} from './relay.mjs'
@@ -26,7 +27,12 @@ function deliver(nonce,c,immediate=false){
   fast.accept(c).then(result=>{if(result){answer=result;wake()}}).catch(()=>{})
  }else send(c,immediate)
 }
+const browserTone=desktopEQ({
+ button:$('desktopEq'),notice:$('eqNotice'),state:s,makeHandle:key,
+ change(){broadcast();wake()},apply:send
+})
 function updateEq(){
+ browserTone?.sync()
  if(s.eqSupported&&eqPort)eqPort.postMessage(s.eq.join(','))
 }
 window.addEventListener('message',e=>{
@@ -195,7 +201,7 @@ async function start(){
 for(const id of ['allow','reject'])$(id).onclick=()=>{decision={decision:$('check').textContent,allow:id==='allow'};wake()}
 $('disconnect').onclick=async()=>{
  if(!confirm('ตัดการเชื่อมต่อ ล้างคิว และสร้าง QR ใหม่?'))return
- stopped=true;fast.close();s.eq=[0,0,0];updateEq()
+ stopped=true;browserTone?.close();fast.close();s.eq=[0,0,0];updateEq()
  try{await post('end',room)}
  catch(e){if(e.message!=='403'){stopped=false;status('ตัดการเชื่อมต่อไม่ได้ ลองอีกครั้ง',false);wake();return}}
  save('beamDisplay',null);location.reload()
