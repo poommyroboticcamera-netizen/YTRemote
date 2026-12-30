@@ -1,0 +1,27 @@
+export default {
+ async fetch(req,env){
+  const path=new URL(req.url).pathname
+  if(path.startsWith('/api/'))return relay(req,env.DB,path.slice(5))
+  if(path==='/Beam-1.8-Android.apk'&&!Object.hasOwn(assets,path)&&['GET','HEAD'].includes(req.method)){
+   return Response.redirect('https://github.com/poommyroboticcamera-netizen/YTRemote/releases/download/v1.8.0/Beam-1.8-Android.apk',302)
+  }
+  if(!Object.hasOwn(assets,path)||!['GET','HEAD'].includes(req.method))return new Response('Not found',{status:404})
+  let [mime,body]=assets[path]
+  const apk=path==='/Beam-1.8-Android.apk'
+  const binary=apk||mime==='image/png'
+  if(req.method==='HEAD')body=null
+  else if(path==='/catalog.js'||binary){
+   const bytes=atob(body),arr=new Uint8Array(bytes.length)
+   for(let i=0;i<arr.length;i++)arr[i]=bytes.charCodeAt(i)
+   body=binary?arr:new Response(arr).body.pipeThrough(new DecompressionStream('gzip'))
+  }
+  return new Response(body,{headers:{
+   ...(apk?{'content-disposition':'attachment; filename="Beam-1.8-Android.apk"'}:{}),
+   'content-type':mime+(binary?'':'; charset=utf-8'),
+   'referrer-policy':'strict-origin-when-cross-origin',
+   'x-content-type-options':'nosniff',
+   'x-frame-options':'DENY',
+   'cache-control':path==='/catalog.js'?'public,max-age=86400':'no-cache'
+  }})
+ }
+}

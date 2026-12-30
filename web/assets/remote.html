@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#101014" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/beam.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/style.css" />
+    <title>Beam · YouTube Remote</title>
+    <script defer src="/phone.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="/icon.svg" alt="" />Beam</div>
+      <span id="kind"></span><span id="status" role="status"></span
+      ><button hidden id="stopBeam" data-t="stopBeam"></button>
+      <button id="lang">EN</button>
+    </header>
+    <main id="host" hidden>
+      <section id="stage">
+        <div id="screen"><div id="mount"></div></div>
+        <div id="welcome">
+          <div class="kicker">BEAM &nbsp; / &nbsp; MAC PLAYER</div>
+          <h1 data-t="ready"></h1>
+          <p data-t="scanHint"></p>
+        </div>
+      </section>
+      <div id="details">
+        <div>
+          <small data-t="now"></small>
+          <h2 id="hostTitle"></h2>
+          <p id="hostInfo"></p>
+        </div>
+        <div class="row">
+          <a
+            class="searchSetup"
+            href="/search-settings"
+            target="_blank"
+            rel="noopener"
+            data-t="setup"
+          ></a>
+          <button id="pairBtn" data-ico="qr" data-t="pair"></button
+          ><button id="full" data-ico="full" data-t="full"></button>
+        </div>
+      </div>
+      <aside id="pairBox">
+        <div class="row spread">
+          <h2 data-t="connect"></h2>
+          <button id="hidePair" data-ico="close" data-label="close"></button>
+        </div>
+        <p data-t="same"></p>
+        <img id="qr" alt="QR" hidden />
+        <p id="noWifi" data-t="noWifi" hidden></p>
+        <select id="ips" hidden aria-label="IP"></select>
+        <div id="address"></div>
+        <div class="row spread pin">
+          <span>PIN</span><strong id="pin"></strong
+          ><button id="rotate" data-ico="rotate" data-label="rotate"></button>
+        </div>
+        <div class="row spread"><b data-t="devices"></b><small id="count"></small></div>
+        <div id="devices"></div>
+      </aside>
+    </main>
+    <div id="notice" role="status" hidden>
+      <span></span><button id="resume" data-t="play" hidden></button
+      ><a id="watch" target="_blank" rel="noopener" hidden>YouTube ↗</a>
+      <button id="openOfficial" class="primary" data-t="openOfficial" hidden></button>
+      <button id="holdSkip" data-t="holdSkip" hidden></button>
+      <button id="skipNow" data-t="skipNow" hidden></button>
+      <small id="skipInfo" aria-live="off" hidden></small>
+    </div>
+    <section id="join" hidden>
+      <div class="mark" data-ico="qr"></div>
+      <h1 data-t="pair"></h1>
+      <p data-t="enter"></p>
+      <form id="pinForm">
+        <input
+          id="code"
+          name="pin"
+          aria-describedby="joinMsg"
+          inputmode="numeric"
+          pattern="[0-9]{8}"
+          required
+          maxlength="8"
+          placeholder="00000000"
+          aria-label="PIN"
+          autocomplete="one-time-code"
+        /><button class="primary" data-t="join"></button>
+      </form>
+      <a id="apk" hidden href="/Beam-1.8-Android.apk" download>ดาวน์โหลด Beam 1.8 สำหรับ Android</a><a id="back" href="/">เปิดเป็นจอเล่น</a><p id="joinMsg" role="alert"></p>
+    </section>
+    <main id="remote" hidden>
+      <h1 class="sr-only">Beam</h1>
+      <div id="browse">
+        <section id="fromYoutube" class="card" hidden>
+          <div class="row spread">
+            <b data-t="shared"></b>
+            <button id="dismissShare" data-ico="close" data-label="close"></button>
+          </div>
+          <img id="sharedArt" alt="" />
+          <div class="row">
+            <button id="playShared" class="primary" data-t="load"></button>
+            <button id="queueShared" data-t="add"></button>
+          </div>
+        </section>
+        <form id="find" role="search">
+          <span data-ico="search"></span
+          ><input
+            id="query"
+            name="q"
+            autocomplete="off"
+            enterkeyhint="search"
+            type="search"
+            maxlength="2048"
+          /><button id="submitSearch" class="primary" data-t="search"></button>
+        </form>
+        <div id="qrOptions" hidden>
+          <a hidden id="openBeam" rel="noreferrer"></a>
+          <a hidden id="searchWeb" rel="noopener noreferrer" target="_blank" data-t="webYT"></a>
+          <details id="help">
+            <summary data-t="help"></summary>
+            <p id="qrHelp"></p>
+          </details>
+        </div>
+        <section id="discover" data-label="recommend" tabindex="-1">
+          <p id="shareHint"></p>
+          <details id="personal" hidden>
+            <summary data-ico="user" data-t="account"></summary>
+            <div class="row">
+              <a href="https://www.youtube.com/" rel="noreferrer" data-t="feed"></a>
+              <a
+                href="https://www.youtube.com/feed/subscriptions"
+                rel="noreferrer"
+                data-t="subscriptions"
+              ></a>
+            </div>
+            <p data-t="feedHint"></p>
+          </details>
+          <div class="row spread">
+            <h2 data-t="discoverTitle"></h2>
+            <button id="refresh" data-ico="rotate" data-t="refresh"></button>
+          </div>
+          <div id="topics" role="group" data-label="genres"></div>
+          <div id="picks"></div>
+        </section>
+        <section id="library" hidden>
+          <div class="row spread">
+            <h2 data-t="results"></h2>
+            <button id="clear" data-ico="close" data-label="close"></button>
+          </div>
+          <div id="sources" class="row">
+            <button id="onlineSearch">YouTube</button>
+            <button id="newest" data-t="newest"></button>
+            <button id="localSearch" data-t="scope"></button>
+          </div>
+          <a id="browseYT" hidden rel="noopener noreferrer" data-t="inside"></a>
+          <p id="keyHint" hidden></p>
+          <p id="scope" role="status"></p>
+          <div id="results"></div>
+          <button id="moreResults" hidden data-t="more"></button>
+        </section>
+        <section id="line" tabindex="-1" data-label="queue" hidden>
+          <div class="row spread">
+            <h2 data-t="queue"></h2>
+            <span id="size"></span>
+          </div>
+          <div id="items"></div>
+        </section>
+      </div>
+      <section id="controls" data-label="remote" tabindex="-1">
+        <div class="cover">
+          <div class="poster">
+            <img id="art" alt="" hidden />
+            <div id="empty"><span data-ico="cast"></span><b data-t="empty"></b></div>
+          </div>
+          <div class="row spread">
+            <small data-ico="cast" data-t="onMac"></small><span id="phase"></span>
+          </div>
+          <h2 id="title"></h2>
+          <p id="channel"></p>
+        </div>
+        <div class="deck">
+          <input type="range" id="time" min="0" max="100" value="0" data-label="seek" />
+          <div class="times"><span id="elapsed">0:00</span><span id="total">0:00</span></div>
+          <div class="row transport spread">
+            <button data-op="prev" data-ico="prev"></button
+            ><button data-skip="-10" data-ico="back" data-label="back"></button>
+            <button id="play" class="primary" data-ico="play" data-label="play"></button>
+            <button data-skip="10" data-ico="ahead" data-label="ahead"></button
+            ><button data-op="next" data-ico="next"></button>
+          </div>
+          <div class="row volume">
+            <button data-op="mute" data-ico="volume"></button
+            ><input id="vol" type="range" min="0" max="100" value="75" data-label="volume" /><output
+              id="vnum"
+              >75</output
+            >
+          </div>
+          <div class="row modes">
+            <button data-op="shuffle" data-ico="shuffle" data-t="shuffle"></button
+            ><button data-op="repeat" data-ico="repeat"><span id="mode"></span></button>
+          </div>
+        </div>
+      </section>
+      <div id="dock">
+        <div id="mini" hidden>
+          <button id="expand" data-label="remote">
+            <span class="miniCover"><img id="miniArt" alt="" width="48" height="48" /></span
+            ><span class="track"><b id="miniTitle"></b><span id="miniArtist"></span></span>
+          </button>
+          <button id="miniPlay" data-label="play" data-ico="play"></button>
+          <button id="miniNext" data-label="next" data-ico="next"></button>
+        </div>
+        <nav data-label="navigation">
+          <button data-page="discover" data-ico="spark" data-t="recommend"></button>
+          <button data-page="library" data-ico="search" data-t="search"></button
+          ><button data-page="controls" data-ico="cast" data-t="remote"></button
+          ><button data-page="line" data-ico="list"><span id="queueTab"></span></button>
+        </nav>
+      </div>
+    </main>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

@@ -1,5 +1,18 @@
 # YTRemote · Beam Remote
 
+## Beam 1.8 สำหรับ Android และจอแท็บเล็ต
+
+1. [เปิด Beam บนแท็บเล็ต](https://beam-yt-remote.pgt1906.chatgpt.site/) แล้วเปิดหน้านี้ค้างไว้
+2. [ดาวน์โหลด Beam 1.8 สำหรับ Android](https://github.com/poommyroboticcamera-netizen/YTRemote/releases/download/v1.8.0/Beam-1.8-Android.apk) แล้วติดตั้งทับ Beam 1.7 ที่ใช้ลายเซ็นเดียวกัน
+3. ในแอปแตะ **เลือกจอ → สแกน QR บนจอ** หรือใส่รหัส 8 หลักแล้วตรวจรหัสยืนยันก่อนอนุญาตบนแท็บเล็ต
+4. ค้นหาคลิปในแอปแล้วแตะ **เล่นบนแท็บเล็ต** หากเบราว์เซอร์บล็อกการเล่นอัตโนมัติ ให้แตะเล่นบนแท็บเล็ตหนึ่งครั้ง
+
+ใช้ [เว็บรีโมต](https://beam-yt-remote.pgt1906.chatgpt.site/remote) ได้ด้วย เว็บรีโมตค้นในคลัง Beam และรับลิงก์ YouTube ส่วนแอป Android เปิดผลค้นหา YouTube ในแอป คลิปที่ปิดการฝังยังเล่นในจอเว็บไม่ได้
+
+แต่ละจอรับรีโมตหนึ่งเครื่อง เก็บ QR ไว้เป็นส่วนตัวและกด **ยกเลิกการจับคู่** เมื่อเลิกใช้ ดู [ซอร์สเว็บและวิธีพัฒนา](web/README.md) และ [รายละเอียดรุ่น 1.8](https://github.com/poommyroboticcamera-netizen/YTRemote/releases/tag/v1.8.0)
+
+## Beam 1.7 Adaptive สำหรับคอมพิวเตอร์
+
 ใช้มือถือหรือแท็บเล็ตสั่งเล่น YouTube บนคอมพิวเตอร์ผ่าน Wi-Fi เดียวกัน รองรับเมนูไทยและอังกฤษ ปรับหน้าจอตามขนาดและการหมุนอุปกรณ์
 
 **[ดาวน์โหลดตัวติดตั้งจาก GitHub Releases](https://github.com/poommyroboticcamera-netizen/YTRemote/releases/tag/v1.7.0-adaptive)** · [วิธีติดตั้งทีละขั้น](INSTALL.md)

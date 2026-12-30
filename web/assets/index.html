@@ -1,0 +1,23 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#100f18"><title>Beam • จอเล่นวิดีโอ</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/ui.css"><script defer src="/screen.js"></script></head>
+<body><div class="shell"><header><div class="brand"><img src="/icon.svg" alt="">Beam</div><span class="badge"><i data-i="screen"></i> จอเล่น</span><a class="pill" href="/remote"><i data-i="phone"></i>ใช้เป็นรีโมต</a></header>
+<main class="stage">
+<section id="theatre">
+<div id="frame">
+ <div id="cover"><div class="hero"><i data-i="cast"></i><h1 id="headline">พร้อมเล่นบนจอนี้</h1><div id="hint">จับคู่โทรศัพท์เพื่อเลือกวิดีโอ</div></div></div>
+ <div id="yt"></div>
+</div>
+<div class="details"><div><h2 id="title">ยังไม่ได้เลือกวิดีโอ</h2><div id="sub">เลือกเพลงหรือคลิปจากรีโมตบนโทรศัพท์</div></div><button id="full" data-i="full" aria-label="เต็มจอ"></button></div>
+<div id="note" role="status" hidden></div>
+<div class="timeline"><span id="position">0:00</span><input type="range" id="seek" aria-label="ตำแหน่งเล่น" disabled><span id="duration">0:00</span></div>
+<div class="bar"><div class="volume"><button id="mute" aria-label="ปิดเสียง" data-i="sound"></button><input type="range" id="volume" aria-label="ระดับเสียง"></div>
+<div class="transport"><button id="prev" data-i="prev" aria-label="ก่อนหน้า"></button><button id="play" class="main" aria-label="เล่น" data-i="play"></button><button id="next" data-i="next" aria-label="ถัดไป"></button></div><span></span></div>
+</section>
+<aside><div class="status" id="status" role="status">กำลังเชื่อมต่อ…</div>
+<div id="pair"><h2>จับคู่โทรศัพท์</h2><p>สแกน QR ด้วยแอป Beam หรือกล้องมือถือ</p>
+<div id="qrbox"><img hidden id="qr" alt="QR สำหรับจับคู่โทรศัพท์หนึ่งเครื่อง"></div>
+<p>หรือเปิดหน้ารีโมตแล้วกรอกรหัส</p><strong id="code">•••• ••••</strong>
+</div>
+<div id="request" hidden><h2>อนุญาตให้ควบคุมจอ?</h2><p>ตรวจว่ารหัสนี้ตรงกับโทรศัพท์ของคุณ</p><strong id="check"></strong><button id="allow" class="primary">อนุญาต</button><button id="reject">ปฏิเสธ</button></div>
+<div id="paired" hidden><h2>คิวถัดไป <span id="count"></span></h2><div id="queue"></div><button class="pill" id="disconnect">ยกเลิกการจับคู่</button></div>
+<button id="retry" hidden class="pill">ลองใหม่</button></aside>
+</main></div></body></html>

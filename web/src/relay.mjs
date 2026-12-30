@@ -1,0 +1,101 @@
+// A display owns one room. Pairing and control capabilities are separate bearer credentials.
+const hex=()=>crypto.randomUUID().replaceAll('-','')
+const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),x=>x.toString(16).padStart(2,'0')).join('')
+const idOK=s=>typeof s==='string'&&/^[0-9a-f]{32}$/.test(s)
+const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}})
+const deny=()=>reply({error:'invalid'},403)
+const ops=new Set(['load','add','play','pause','seek','volume','mute','prev','next','remove','pick','move','shuffle','repeat','holdSkip'])
+function clean(c){
+ if(!c||!ops.has(c.op))return null
+ const r={op:c.op}
+ if(['load','add'].includes(c.op)){
+  if(typeof c.id!=='string'||!/^[a-zA-Z0-9_-]{11}$/.test(c.id))return null
+  r.link=c.id
+  r.start=Number.isInteger(c.start)&&c.start>=0&&c.start<=604800?c.start:0
+  r.title=typeof c.title==='string'?c.title.slice(0,150):''
+  r.channel=typeof c.channel==='string'?c.channel.slice(0,80):''
+ }
+ if(['volume','seek'].includes(c.op)){
+  if(!Number.isFinite(c.value)||c.value<0||c.value>(c.op==='volume'?100:604800))return null
+  r.value=c.value
+ }
+ if(['move','pick','remove'].includes(c.op)){
+  if(typeof c.uid!=='string'||!/^[0-9a-f-]{36}$/.test(c.uid))return null
+  r.uid=c.uid
+  if(c.op==='move'){if(Math.abs(c.by)!==1||typeof c.by!=='number')return null;r.by=c.by}
+ }
+ if(['next','holdSkip'].includes(c.op)&&Number.isSafeInteger(c.rev))r.rev=c.rev
+ return r
+}
+export async function relay(req,db,path){
+ if(req.method!=='POST'||req.headers.get('origin')!==new URL(req.url).origin||!req.headers.get('content-type')?.startsWith('application/json'))return deny()
+ const max=path==='sync'?90000:4096
+ if(Number(req.headers.get('content-length'))>max)return deny()
+ const buf=await req.text()
+ if(new TextEncoder().encode(buf).length>max)return deny()
+ let b
+ try{b=JSON.parse(buf)}catch{return deny()}
+ if(!idOK(b?.key))return deny()
+ const key=await digest(b.key)
+ const now=Date.now()
+ const q=(sql,...a)=>db.prepare(sql).bind(...a)
+ const rate=async n=>{
+  const ip=req.headers.get('cf-connecting-ip')||'unknown'
+  const tag=await digest(ip+'|'+path+'|'+Math.floor(now/60000))
+  const a=await q('INSERT INTO limits VALUES (?,1,?) ON CONFLICT(k) DO UPDATE SET attempts=attempts+1 RETURNING attempts',tag,now+120000).first()
+  return a.attempts<=n
+ }
+ if(path==='new'){
+  if(!await rate(30))return reply({error:'slow'},429)
+  const id=hex(),invite=hex(), hashed=await digest(invite)
+  await db.batch([q('DELETE FROM rooms WHERE id IN (SELECT id FROM rooms WHERE seen<? LIMIT 50)',now-1800000),q('DELETE FROM limits WHERE until<?',now)])
+  for(let i=0;i<4;i++){
+   const code=String(10000000+crypto.getRandomValues(new Uint32Array(1))[0]%90000000)
+   const r=await q("INSERT OR IGNORE INTO rooms (id,code,owner,invite,seen,state) VALUES(?,?,?,?,?,'{}')",id,code,key,hashed,now).run()
+   if(r.meta.changes)return reply({id,code,invite})
+  }
+  return reply({error:'busy'},503)
+ }
+ if(path==='join'){
+  if(!await rate(16))return reply({error:'slow'},429)
+  if(idOK(b.id)&&idOK(b.invite)){
+   const a=await q('UPDATE rooms SET guest=?, waiting=NULL WHERE id=? AND invite=? AND (guest IS NULL OR guest=?) AND seen>? RETURNING id',key,b.id,await digest(b.invite),key,now-35000).first()
+   return a?reply({id:a.id}):deny()
+  }
+  if(typeof b.code!=='string'||!/^\d{8}$/.test(b.code))return deny()
+  const a=await q('UPDATE rooms SET waiting=?, requested=? WHERE code=? AND guest IS NULL AND seen>? AND (waiting IS NULL OR waiting=? OR requested<?) RETURNING id',key,now,b.code,now-35000,key,now-45000).first()
+  return a?reply({id:a.id,waiting:true,check:key.slice(-4).toUpperCase()}):deny()
+ }
+ if(!idOK(b.id))return deny()
+ const id=b.id
+ const a=await q('SELECT * FROM rooms WHERE id=? AND seen>?',id,now-1800000).first()
+ if(!a)return deny()
+ if(path==='remote'){
+  if(a.waiting===key&&a.requested>now-45000)return reply({waiting:true})
+  if(a.guest!==key)return deny()
+  const live=now-a.seen<35000
+  if(b.command){
+   const c=clean(b.command)
+   if(!c||!idOK(b.nonce)||!live)return reply({error:'command'},409)
+   await q('INSERT OR IGNORE INTO events(room,at,nonce,command) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM rooms WHERE id=? AND guest=?) AND (SELECT count(*) FROM events WHERE room=?)<120',id,now,b.nonce,JSON.stringify(c),id,key,id).run()
+  }
+  return reply({live,state:JSON.parse(a.state)})
+ }
+ if(a.owner!==key)return deny()
+ if(path==='end'){
+  await q('DELETE FROM rooms WHERE id=? AND owner=?',id,key).run()
+  return reply({ok:true})
+ }
+ if(path!=='sync')return deny()
+ if(a.waiting&&b.decision&&b.decision===a.waiting.slice(-4).toUpperCase()){
+  await q('UPDATE rooms SET guest=?,waiting=NULL WHERE id=? AND waiting=? AND requested>? AND guest IS NULL',b.allow===true?a.waiting:null,id,a.waiting,now-45000).run()
+ }
+ const state=b.state?JSON.stringify(b.state):a.state
+ const writes=[]
+ if(now-a.seen>10000)writes.push(q('DELETE FROM events WHERE room=? AND at<?',id,now-20000))
+ if(b.ack>0&&Number.isSafeInteger(b.ack))writes.push(q('DELETE FROM events WHERE room=? AND seq<=?',id,b.ack))
+ if(state!==a.state||now-a.seen>10000)writes.push(q('UPDATE rooms SET seen=?,state=? WHERE id=?',now,state,id))
+ if(writes.length)await db.batch(writes)
+ const events=a.guest?(await q('SELECT seq,command FROM events WHERE room=? AND seq>? AND at>? ORDER BY seq LIMIT 30',id,Number.isSafeInteger(b.after)?b.after:0,now-20000).all()).results:[]
+ return reply({paired:!!a.guest,check:a.waiting&&a.requested>now-45000?a.waiting.slice(-4).toUpperCase():null,events})
+}

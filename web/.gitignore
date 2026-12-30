@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.openai/*.local*
+.sites-runtime/
+.wrangler/
+.env*
+.dev.vars*
+*.log
+
+.openai/hosting.json
