@@ -8,7 +8,7 @@ import com.google.zxing.qrcode.QRCodeReader;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// Accept only the exact QR format emitted by the LAN player, never arbitrary navigation.
+// Accept only the exact Beam LAN or hosted pairing format, never arbitrary navigation.
 final class BeamQr {
     static final Pattern SERVER=Pattern.compile("^(?:http://)?(\\d{1,3}(?:\\.\\d{1,3}){3})(?::(\\d{1,5}))?/?$");
     static String localUrl(String value){
@@ -25,7 +25,10 @@ final class BeamQr {
         if(port<1024||port>65535)return null;
         return "http://"+m.group(1)+":"+port+"/";
     }
+    static final String WEB="https://beam-yt-remote.pgt1906.chatgpt.site/remote";
     static String target(String raw){
+        if(raw!=null&&raw.startsWith(WEB+"#")&&raw.length()==WEB.length()+66
+            &&raw.substring(WEB.length()+1).matches("[0-9a-f]{32}[.][0-9a-f]{32}"))return WEB;
         if(raw==null||raw.length()>110)return null;
         int i=raw.indexOf("#pair=");
         if(i<0||!raw.substring(i+6).matches("[0-9a-f]{48}"))return null;

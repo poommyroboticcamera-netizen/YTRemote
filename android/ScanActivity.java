@@ -40,9 +40,9 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
             android.graphics.Insets bars=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
             v.setPadding(bars.left+px(16),bars.top+px(16),bars.right+px(16),bars.bottom+px(16));return i;
         });
-        TextView title=label("สแกน QR บน Mac",25,Color.WHITE);
+        TextView title=label("สแกน QR บนจอ",25,Color.WHITE);
         title.setTypeface(Typeface.DEFAULT_BOLD);box.addView(title);
-        box.addView(label("เปิด Beam บน Mac แล้วเลือก “จับคู่มือถือ”",15,0xffc2c2ce));
+        box.addView(label("เปิดเว็บ Beam บนแท็บเล็ต หรือหน้าจับคู่บน Mac",15,0xffc2c2ce));
         preview=new FrameLayout(this);
         preview.setClipChildren(true);
         FrameLayout area=new FrameLayout(this);
@@ -73,9 +73,9 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
                 }
             }
         },new FrameLayout.LayoutParams(-1,-1));
-        hint=label("ให้ QR อยู่ในกรอบ • ใช้ Wi-Fi เดียวกัน",15,0xff91f4cd);
+        hint=label("ให้ QR อยู่ในกรอบ",15,0xff91f4cd);
         box.addView(hint);
-        Button cancel=new Button(this);cancel.setText("กลับไปเลือก Mac");cancel.setAllCaps(false);cancel.setTextColor(Color.WHITE);
+        Button cancel=new Button(this);cancel.setText("กลับไปเลือกจอ");cancel.setAllCaps(false);cancel.setTextColor(Color.WHITE);
         GradientDrawable bg=new GradientDrawable();bg.setColor(0xff262630);bg.setCornerRadius(px(15));cancel.setBackground(bg);
         cancel.setOnClickListener(v->finish());box.addView(cancel,new LinearLayout.LayoutParams(-1,px(52)));
         setContentView(box);
@@ -99,7 +99,7 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] result){
         super.onRequestPermissionsResult(code,names,result);
         if(code==51&&result.length>0&&result[0]==PackageManager.PERMISSION_GRANTED)startIfReady();
-        else noCamera("ไม่ได้อนุญาตกล้อง เลือก Mac แล้วใส่ PIN ได้เลย");
+        else noCamera("ไม่ได้อนุญาตกล้อง กลับไปเลือกจอแล้วกรอกรหัสได้เลย");
     }
     private void noCamera(String reason){
         if(done)return;

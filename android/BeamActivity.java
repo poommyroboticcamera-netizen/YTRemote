@@ -171,7 +171,7 @@ public final class BeamActivity extends Activity {
         });
         setContentView(root);
         nsd=(NsdManager)getSystemService(NSD_SERVICE);
-        address=localUrl(prefs.getString("mac",""));
+        address=prefs.getBoolean("tablet",false)?BeamQr.WEB:localUrl(prefs.getString("mac",""));
         if(saved==null && fromQr(getIntent()))return;
         shared=saved==null?sharedID(getIntent()):saved.getString("share","");
         if(address==null)choose();else remote();
@@ -193,7 +193,18 @@ public final class BeamActivity extends Activity {
     }
     private void select(String url){
         if(url==null){toast("ตรวจ IP และพอร์ตตามที่แสดงบน Mac");return;}
-        address=url;prefs.edit().putString("mac",url).apply();remote();
+        address=url;
+        SharedPreferences.Editor edit=prefs.edit().putBoolean("tablet",BeamQr.WEB.equals(url));
+        if(!BeamQr.WEB.equals(url))edit.putString("mac",url);
+        edit.apply();remote();
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=182||result!=RESULT_OK||data==null)return;
+        String raw=data.getStringExtra("pairing");
+        String target=BeamQr.target(raw);
+        if(target==null){toast("QR ไม่ถูกต้อง");return;}
+        handoff=raw.substring(target.length()+1);select(target);
     }
     private void choose(){
         reset();choosing=true;shown.clear();
@@ -201,10 +212,16 @@ public final class BeamActivity extends Activity {
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(24),dp(20),dp(20));scroll.addView(box);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.beam);box.addView(mark,dp(64),dp(64));
-        box.addView(text("เลือก Mac ของคุณ",25,Color.WHITE));
+        box.addView(text("เลือกจอที่จะเล่น",25,Color.WHITE));
+        box.addView(button("สแกน QR บนจอ",RED,v->startActivityForResult(new Intent(this,ScanActivity.class),182)));
+        box.addView(button("แท็บเล็ต • ใส่รหัสหรือเชื่อมต่ออีกครั้ง",PANEL,v->select(BeamQr.WEB)));
+        box.addView(text("เปิดเว็บ Beam บนแท็บเล็ต แล้วสแกน QR หรือกรอกรหัส 8 หลัก",16,DIM));
+        box.addView(button("แชร์ลิงก์สำหรับเปิดบนแท็บเล็ต",PANEL,v->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,BeamQr.WEB.replace("/remote","/")),"ส่งลิงก์จอเล่น"))));
+        box.addView(text("Mac หรือ PC",21,Color.WHITE));
         box.addView(text("เปิด Beam 1.7 บน Mac แล้วใช้ Wi-Fi เดียวกัน แตะที่อยู่ที่ตรงกับหน้า QR ของคุณ แล้วใส่ PIN ครั้งแรก",16,DIM));
         if(!shared.isEmpty())box.addView(text("มีคลิปจาก YouTube รออยู่",15,0xff77eac1));
-        if(address!=null)box.addView(button("เปิดเครื่องเดิม  "+address.substring(7,address.length()-1),PANEL,v->remote()));
+        String last=localUrl(prefs.getString("mac",""));
+        if(last!=null)box.addView(button("เปิดเครื่องเดิม  "+last.substring(7,last.length()-1),PANEL,v->select(last)));
         servers=new LinearLayout(this);servers.setOrientation(LinearLayout.VERTICAL);box.addView(servers);
         box.addView(text("ถ้าไม่พบ Mac ให้กรอกที่อยู่ใต้ QR",15,DIM));
         EditText ip=new EditText(this);ip.setSingleLine();ip.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
@@ -278,7 +295,7 @@ public final class BeamActivity extends Activity {
         }
         String local=web.getUrl();
         if(local==null||!(local.equals(address)||local.startsWith(address+"#"))){
-            toast("กลับไปเชื่อมต่อ Mac ก่อน");return;
+            toast("กลับไปเชื่อมต่อจอก่อน");return;
         }
         final WebView current=browser;
         sending=true;
@@ -307,7 +324,7 @@ public final class BeamActivity extends Activity {
         searchBar.setGravity(Gravity.CENTER);
         searchBar.setPadding(dp(6),dp(5),dp(6),dp(5));
         searchBar.addView(button("‹ Beam",PANEL,v->closeBrowser()));
-        Button play=button("เล่นบน Mac",RED,v->pick(false));
+        Button play=button(BeamQr.WEB.equals(address)?"เล่นบนแท็บเล็ต":"เล่นบน Mac",RED,v->pick(false));
         LinearLayout.LayoutParams mid=new LinearLayout.LayoutParams(0,-2,1);
         mid.setMargins(dp(6),0,dp(6),0);
         searchBar.addView(play,mid);
@@ -342,8 +359,8 @@ public final class BeamActivity extends Activity {
     private void remote(){
         reset();choosing=false;
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(10),dp(5),dp(10),dp(4));
-        bar.addView(button("เลือก Mac",PANEL,v->choose()));
-        TextView addr=text(Uri.parse(address).getHost(),12,DIM);addr.setGravity(Gravity.CENTER);
+        bar.addView(button("เลือกจอ",PANEL,v->choose()));
+        TextView addr=text(BeamQr.WEB.equals(address)?"แท็บเล็ต":Uri.parse(address).getHost(),12,DIM);addr.setGravity(Gravity.CENTER);
         bar.addView(addr,new LinearLayout.LayoutParams(0,-2,1));
         bar.addView(button("ฟีดของฉัน",RED,v->accountFeed("/")));
         root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
@@ -352,7 +369,7 @@ public final class BeamActivity extends Activity {
         WebSettings opts=web.getSettings();
         opts.setJavaScriptEnabled(true);opts.setDomStorageEnabled(true);
         opts.setAllowFileAccess(false);opts.setAllowContentAccess(false);
-        opts.setUserAgentString(opts.getUserAgentString()+" BeamAndroid/1.7");
+        opts.setUserAgentString(opts.getUserAgentString()+" BeamAndroid/1.8");
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 Uri u=r.getUrl();
@@ -374,7 +391,7 @@ public final class BeamActivity extends Activity {
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){
                 if(r.isForMainFrame()&&v==web)root.post(()->{
-                    if(v==web){toast("เปิด Beam บน Mac แล้วตรวจ Wi-Fi และที่อยู่");choose();}
+                    if(v==web){toast(BeamQr.WEB.equals(address)?"เปิดเว็บไม่ได้ ตรวจอินเทอร์เน็ต":"เปิด Beam บน Mac แล้วตรวจ Wi-Fi และที่อยู่");choose();}
                 });
             }
             @Override public void onPageFinished(WebView v,String url){
