@@ -60,7 +60,7 @@ strong{display:block;font:bold 1.95rem/1.4 ui-monospace,monospace;letter-spacing
 .pick b,small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick b{color:white}
 @media(max-width:1020px){.stage{grid-template-columns:minmax(0,1fr) 280px;gap:18px}.volume input{display:none}.pick img{display:none}}
-@media(max-width:850px) and (orientation:portrait),(max-width:720px){.stage{display:flex;flex-direction:column;padding-top:20px}aside,#theatre{width:100%}.shell:not(.paired) aside{order:-1}#pair{display:grid;align-items:center;grid-template-columns:46% 54%}#qrbox{grid-area:1/1/5; margin:0 auto}#pair p{margin:5px 0 10px}#pair strong{font-size:clamp(1.3rem,4vw,1.9rem)}.hero{font-size:1rem}.badge{display:none}.main{width:56px;height:56px}.volume input{display:block}}
+@media(max-width:850px) and (orientation:portrait),(max-width:720px){.stage{display:flex;flex-direction:column;padding-top:20px}aside,#theatre{width:100%}#display:not(.paired) aside{order:-1}#pair{display:grid;align-items:center;grid-template-columns:46% 54%}#qrbox{grid-area:1/1/5; margin:0 auto}#pair p{margin:5px 0 10px}#pair strong{font-size:clamp(1.3rem,4vw,1.9rem)}.hero{font-size:1rem}.badge{display:none}.main{width:56px;height:56px}.volume input{display:block}}
 @media(max-width:540px){#pair{display:block}#qrbox{margin:12px auto;width:min(60vw,216px)}.brand{font-size:1.5rem}.brand img{width:34px}.pill{font-size:.88rem;padding:6px 11px}.volume input{display:none}header{gap:6px}.hero i{display:none}#pair strong{font-size:1.7rem}}
 @media(max-height:620px) and (orientation:landscape){header{height:62px}.stage{padding-top:14px}#qrbox{width:min(45vh,190px);margin:9px auto}aside{padding:10px}.status{margin-bottom:5px}.details{margin:8px 0}.main{width:48px;height:48px}}
 /* Keep the player large enough for YouTube controls on narrow screens. */
@@ -70,7 +70,7 @@ strong{display:block;font:bold 1.95rem/1.4 ui-monospace,monospace;letter-spacing
 .shell{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
 #pair strong{font-variant-numeric:tabular-nums}
 @media(max-width:540px){
- .shell:not(.paired) #theatre{display:none}
+ #display:not(.paired) #theatre{display:none}
  .shell:not(.paired) aside{padding:18px 12px}
  .shell:not(.paired) .status{margin-bottom:12px}
  .paired #frame{border-radius:15px}
@@ -79,7 +79,7 @@ strong{display:block;font:bold 1.95rem/1.4 ui-monospace,monospace;letter-spacing
 }
 @media(orientation:landscape) and (max-height:500px){
  .shell{width:94%;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
- .shell:not(.paired) #theatre{display:none}
+ #display:not(.paired) #theatre{display:none}
  .shell:not(.paired) .stage{display:block;padding-top:8px}
  .shell:not(.paired) aside{max-width:670px;margin:auto}
  #pair{display:grid;grid-template-columns:44% 56%;align-items:center}
@@ -96,4 +96,10 @@ strong{display:block;font:bold 1.95rem/1.4 ui-monospace,monospace;letter-spacing
  #qrbox{width:min(85%,320px)}
  #pair p,.status{font-size:1.18rem}
  #pair strong{font-size:2.45rem}
+}
+
+/* During a rollout an older display script toggles the panel only. */
+@supports selector(:has(*)){
+  #display:has(#paired:not([hidden])) #theatre{display:block}
+  #display:has(#paired:not([hidden])) aside{order:0}
 }

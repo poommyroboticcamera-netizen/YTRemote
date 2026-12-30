@@ -38,7 +38,8 @@ window.addEventListener('message',e=>{
  }
 })
 function paint(){
- $('display').classList.toggle('paired',paired)
+ const shell=$('display')||document.querySelector('.shell')
+ shell?.classList.toggle('paired',paired)
  $('title').textContent=s.now?.title||s.now?.id||'ยังไม่ได้เลือกวิดีโอ'
  $('sub').textContent=s.now?[s.now.channel,phase(s)].filter(Boolean).join(' · '):'เลือกเพลงหรือคลิปจากรีโมตบนโทรศัพท์'
  $('cover').hidden=!!s.now
