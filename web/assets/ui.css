@@ -65,8 +65,6 @@ strong{display:block;font:bold 1.95rem/1.4 ui-monospace,monospace;letter-spacing
 @media(max-height:620px) and (orientation:landscape){header{height:62px}.stage{padding-top:14px}#qrbox{width:min(45vh,190px);margin:9px auto}aside{padding:10px}.status{margin-bottom:5px}.details{margin:8px 0}.main{width:48px;height:48px}}
 /* Keep the player large enough for YouTube controls on narrow screens. */
 #frame{min-height:200px}
-#frame:fullscreen{border-radius:0;width:100%;height:100%}
-#frame:-webkit-full-screen{border-radius:0;width:100%;height:100%}
 .shell{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
 #pair strong{font-variant-numeric:tabular-nums}
 @media(max-width:540px){
@@ -148,4 +146,31 @@ header { height:auto; min-height:clamp(70px,11vh,108px); flex-wrap:wrap; padding
 @media(max-height:500px) and (orientation:landscape) {
   header { min-height:54px; padding-block:5px }
   #pair strong { margin-top:0 }
+}
+
+/* Override the inline player's landscape height cap and rounded corners. */
+#frame:fullscreen {
+  width:100%; height:100%; min-height:0; max-height:none; aspect-ratio:auto;
+  margin:0; border-radius:0; box-shadow:none;
+}
+#frame:-webkit-full-screen {
+  width:100%; height:100%; min-height:0; max-height:none; aspect-ratio:auto;
+  margin:0; border-radius:0; box-shadow:none;
+}
+#windowBar { display:none }
+html.window-player { overflow:hidden; background:#000 }
+.window-player #display > header, .window-player #display aside,
+.window-player #theatre > :not(#windowBar):not(#frame) { display:none }
+.window-player #display #theatre {
+  position:fixed; inset:0; z-index:10; display:flex; flex-direction:column;
+  background:black; overflow:auto;
+}
+.window-player #windowBar {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  background:#191722; font-size:.88rem; color:#d8d5e1;
+  padding:calc(4px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 4px max(12px,env(safe-area-inset-left));
+}
+.window-player #frame {
+  flex:1; width:100%; min-height:0; max-height:none; aspect-ratio:auto;
+  margin:0; border-radius:0; box-shadow:none;
 }

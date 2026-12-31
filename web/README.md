@@ -21,3 +21,9 @@ Native Android EQ requires a compatible Android output device running Beam 1.9 i
 On Mac or Windows open the web display in a recent Chrome or Edge. Click **เปิด EQ** and use the second window to select the **Beam • จอเล่นวิดีโอ** tab with tab audio enabled. The display registers an ephemeral capture handle for its own origin. The helper rejects other sources and disables the video track. The media stays in this window. No audio or video is recorded or transported to the remote. The helper plays the Web Audio output outside the source tab to prevent feedback. The original tab requests local audio suppression.
 
 Keep both windows open. Adjust the three bands on the paired phone or in the EQ window. Closing the window, changing the captured tab or stopping sharing releases the audio graph. The remote cannot open a capture prompt. Test with browser permissions and a user-owned clip on each target platform. Unsupported browsers keep normal playback.
+
+## Fullscreen playback
+
+Click **เต็มจอ** beside the title on the playback device or press **F** with focus on the Beam page. Press **Esc** to exit. If the browser denies fullscreen, Beam expands the existing player in the current window. Use **ย่อกลับ** to leave this view.
+
+On Mac, Chrome's View menu controls whether the toolbar stays visible in fullscreen. The screen sharing indicator belongs to Chrome while tab audio is shared for EQ. Beam preserves the video aspect ratio and captions.

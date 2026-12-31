@@ -1,3 +1,4 @@
+import {setupFullscreen} from './fullscreen.js'
 import {desktopEQ} from './eq-display.js'
 import {direct} from './direct.js'
 import {read,save} from './recent.js'
@@ -126,14 +127,7 @@ function send(c,immediate=false){
   apply(action);if(!immediate)broadcast();wake()
  }catch{paint()}
 }
-$('full').onclick=async()=>{
- try{
-  const frame=$('frame')
-  if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
-  else await (frame.requestFullscreen||frame.webkitRequestFullscreen).call(frame)
- }
- catch{$('note').hidden=false;$('note').textContent='ใช้ปุ่มเต็มจอในวิดีโอ YouTube'}
-}
+setupFullscreen(document)
 function status(text,ok=true){$('status').textContent=text;$('status').classList.toggle('ok',ok)}
 function wake(){
  if(!room||stopped)return
