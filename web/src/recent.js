@@ -8,11 +8,11 @@ export function save(name,value,store){
 export function recent(store){
  try{return JSON.parse((store||localStorage).getItem('beamRecent')||'[]').filter(v=>valid(v.id)&&valid(v.key)&&Number.isFinite(v.at)&&typeof v.name==='string').slice(0,8)}catch{return []}
 }
-export function remember(target,label,store){
+export function remember(target,label,store,active=true){
  const rows=recent(store),old=rows.find(v=>v.id===target.id)
  const row={id:target.id,key:target.key,at:Date.now(),name:old?.name||'Beam · '+(label||target.id.slice(-4))}
  save('beamRecent',[row,...rows.filter(v=>v.id!==target.id)].slice(0,8),store)
- save('beamRoom',{id:target.id,key:target.key},store)
+ if(active)save('beamRoom',{id:target.id,key:target.key},store)
 }
 export function forget(id,store){
  if(read('beamRoom',store)?.id===id)save('beamRoom',null,store)

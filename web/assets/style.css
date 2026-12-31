@@ -1839,3 +1839,25 @@ dialog { max-height: 85dvh; padding: clamp(14px, 4vw, 22px); }
   .mobile #join .mark { display: none; }
   .mobile #join h1, .mobile #join p { margin-block: 6px; }
 }
+
+/* Two displays share the existing playback controls. */
+.mobile #duo { color:#ffb5af; background:#392329; padding:9px 14px; border-radius:24px; min-height:44px }
+.mobile #duo.linked { color:#98efd6; background:#153731 }
+#dualPanel .spread { gap:8px }
+#dualPanel h2 { flex:1; min-width:0 }
+#dualForm { flex-direction:column; align-items:stretch; gap:12px }
+#dualForm label { color:#dddde6; font-size:.94rem }
+#dualCode { min-width:0; width:100%; text-align:center; padding:12px; border:1px solid #565664;
+  color:white; background:#101014; letter-spacing:.14em; border-radius:14px; font-size:1.35rem }
+#dualMessage { color:#ffd7cf; overflow-wrap:anywhere }
+#dualMessage:empty { margin:0 }
+#dualSaved, #dualSound, #dualStop { width:100%; margin-top:12px }
+#dualSaved:empty { display:none }
+#dualSaved button { width:100%; margin-top:10px }
+#dualSaved small { display:block; margin:18px 0 4px }
+#dualStop { color:#ffb5af; background:#392329 }
+#dualSound[aria-pressed=true] { color:#98efd6; background:#153731 }
+@media (max-width:480px) {
+  .mobile header:has(#duo:not([hidden])) #status { order:1; flex-basis:100% }
+  .mobile #duo { font-size:.89rem; padding-inline:10px }
+}

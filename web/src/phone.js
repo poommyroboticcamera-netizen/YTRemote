@@ -1,3 +1,4 @@
+import {dualRemote} from './dual-remote.js'
 import {catalogClient} from './catalog-client.js'
 import {read,save,remember,recent,forget} from './recent.js'
 import {direct} from './direct.js'
@@ -390,6 +391,7 @@ $('host').hidden = !host
 if (host) $('host').before($('notice'))
 $('host').classList.add('pairing')
 function language() {
+  duo?.language()
   document.documentElement.lang = lang ? 'en' : 'th'
   text('lang', lang ? 'ไทย' : 'EN')
   label($('lang'), 'language')
@@ -939,6 +941,7 @@ function draw() {
 }
 
 let session=null,pollTimer
+const duo=$('duo')?dualRemote(()=>session,()=>lang,()=>later(0)):null
 function showSearch(data) {
   if(data.seq!==seq)return
   results=appending?[...(results||[]),...data.items]:data.items
@@ -999,6 +1002,7 @@ const link=direct(msg=>{
  applyState(msg.state,true)
 },()=>{statusLabel()})
 function clearSession(){
+ duo?.reset()
  generation++;clearTimeout(pollTimer);clearTimeout(eqTimer)
  for(const timer of pending.values())clearTimeout(timer)
  pending.clear();checking=false;chain=Promise.resolve();link.close()
@@ -1120,6 +1124,11 @@ async function schedule(command){
   const result=await post('remote',target)
   if(session!==target)return
   if(result.waiting){later(680);return}
+  if(result.group?.role==='follower'){
+   const lead=recent().find(v=>v.id===result.group.peer)
+   if(lead){resume(lead);return}
+  }
+  duo?.update(result.group)
   youtubeEnabled=result.search===true
   const first=$('remote').hidden
   connected=true;finished=false

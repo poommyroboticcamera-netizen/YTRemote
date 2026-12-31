@@ -8,15 +8,16 @@
     <link rel="icon" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/beam.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="stylesheet" href="/style.css?v=ipad1" />
+    <link rel="stylesheet" href="/style.css?v=dual1" />
     <title>Beam · YouTube Remote</title>
-    <script defer src="/phone.js?v=ipad1"></script>
+    <script defer src="/phone.js?v=dual1"></script>
   </head>
   <body>
     <header>
       <div class="brand"><img src="/icon.svg" alt="" />Beam</div>
       <span id="kind"></span><span id="status" role="status"></span
       ><button hidden id="stopBeam" data-t="stopBeam"></button>
+      <button id="duo" aria-haspopup="dialog" hidden>+ เพิ่มจอ</button>
       <button id="recents" aria-label="ประวัติจอ" aria-haspopup="dialog"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l4 2"/></svg></button>
       <button id="lang">EN</button>
     </header>
@@ -228,7 +229,21 @@
       </div>
     </main>
     <div id="toast" role="status" hidden></div>
-  <dialog id="rooms" aria-labelledby="roomTitle">
+    <dialog id="dualPanel" aria-labelledby="dualTitle">
+      <div class="row spread"><h2 id="dualTitle">เล่นพร้อมกัน 2 จอ</h2><button id="dualClose">ปิด</button></div>
+      <p id="dualHint"></p>
+      <form id="dualForm">
+        <label id="dualLabel" for="dualCode">รหัส 8 หลักจากจอที่สอง</label>
+        <input id="dualCode" inputmode="numeric" autocomplete="off" enterkeyhint="go"
+               placeholder="0000 0000" required maxlength="12" aria-describedby="dualMessage" />
+        <button class="primary" id="dualPair" type="submit">เพิ่มจอที่สอง</button>
+      </form>
+      <p role="status" id="dualMessage"></p>
+      <div id="dualSaved"></div>
+      <button id="dualSound" hidden></button>
+      <button id="dualStop" hidden></button>
+    </dialog>
+    <dialog id="rooms" aria-labelledby="roomTitle">
       <div class="row spread"><h2 id="roomTitle">ประวัติจอ</h2><button id="roomClose">ปิด</button></div>
       <p id="roomInfo"></p><div id="recentList"></div>
       <button class="primary" id="newScreen">จับคู่จอใหม่</button>

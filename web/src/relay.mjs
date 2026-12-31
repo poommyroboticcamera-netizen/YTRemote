@@ -67,6 +67,31 @@ async function searchVideos(b,apiKey) {
  }catch{return reply({error:'unavailable'},503)}
  finally{clearTimeout(timer)}
 }
+// Forward only the current video and transport state. Room, WebRTC and queue
+// data are private to their original display.
+function screenGroup(row,now,display=false){
+ if(!row.peer)return null
+ const role=row.lead===row.id?'lead':'follower'
+ const live=now-row.peerSeen<35000
+ const peer=JSON.parse(row.peerState)
+ const group={role,live,label:row.peerLabel.slice(-4),peer:row.peer,sound:!!row.sound,
+  phase:['blocked','error','playing','loading','paused','ended'].includes(peer?.phase)?peer.phase:'idle'}
+ if(display&&role==='follower'&&live&&peer?.dual===1){
+  group.track=null
+  if(peer.now && typeof peer.now.id==='string' && /^[\w-]{11}$/.test(peer.now.id)){
+   const elapsed=peer.phase==='playing'?Math.min(4,Math.max(0,now-row.peerSeen)/1000):0
+   group.track={
+    id:peer.now.id,rev:Number.isSafeInteger(peer.rev)?peer.rev:0,
+    title:typeof peer.now.title==='string'?peer.now.title.slice(0,150):'',
+    channel:typeof peer.now.channel==='string'?peer.now.channel.slice(0,80):'',
+    position:Math.min(604800,Math.max(0,Number(peer.position)||0)+elapsed),
+    playing:peer.playing===true && ['playing','loading'].includes(peer.phase),
+    volume:Math.max(0,Math.min(100,Number(peer.volume)||0)), muted:!group.sound||!!peer.muted
+   }
+  }
+ }
+ return group
+}
 export async function relay(req,db,path,apiKey){
  if(req.method!=='POST'||req.headers.get('origin')!==new URL(req.url).origin||!req.headers.get('content-type')?.startsWith('application/json'))return deny()
  const max=path==='sync'?160000:path==='remote'?16000:4096
@@ -108,8 +133,36 @@ export async function relay(req,db,path,apiKey){
  }
  if(!idOK(b.id))return deny()
  const id=b.id
- const a=await q('SELECT * FROM rooms WHERE id=? AND seen>? AND (guest IS NOT NULL OR seen>?)',id,now-pairedTTL,now-1800000).first()
+ const a=await q(`SELECT r.*,p.lead,p.sound,peer.id AS peer,peer.code AS peerLabel,
+   peer.seen AS peerSeen,peer.state AS peerState FROM rooms r
+   LEFT JOIN screen_pairs p ON r.id=p.lead OR r.id=p.follower
+   LEFT JOIN rooms peer ON peer.id=CASE WHEN r.id=p.lead THEN p.follower ELSE p.lead END
+   WHERE r.id=? AND r.seen>? AND (r.guest IS NOT NULL OR r.seen>?)`,id,now-pairedTTL,now-1800000).first()
  if(!a)return deny()
+// Link two independently approved guests. One conditional insert rules out
+// races, chains and loops. Neither display receives the other room's key.
+ if(path==='link'){
+  if(a.guest!==key||!idOK(b.other?.id)||!idOK(b.other?.key)||b.other.id===id)return deny()
+  const second=await digest(b.other.key)
+  const result=await q(`INSERT INTO screen_pairs(lead,follower)
+    SELECT l.id,f.id FROM rooms l,rooms f
+    WHERE l.id=? AND l.guest=? AND f.id=? AND f.guest=?
+    AND l.seen>? AND f.seen>? AND json_extract(l.state,'$.dual')=1 AND json_extract(f.state,'$.dual')=1
+    AND NOT EXISTS (SELECT 1 FROM screen_pairs WHERE lead IN (l.id,f.id) OR follower IN (l.id,f.id))`,
+    id,key,b.other.id,second,now-35000,now-35000).run()
+  if(!result.meta.changes)return reply({error:'pair'},409)
+  return reply({ok:true})
+ }
+ if(path==='unlink'){
+  if(a.guest!==key&&a.owner!==key)return deny()
+  await q('DELETE FROM screen_pairs WHERE lead=? OR follower=?',id,id).run()
+  return reply({ok:true})
+ }
+ if(path==='sound'){
+  if(a.guest!==key||typeof b.on!=='boolean'||!idOK(b.other))return deny()
+  const result=await q('UPDATE screen_pairs SET sound=? WHERE lead=? AND follower=?',b.on?1:0,id,b.other).run()
+  return result.meta.changes?reply({ok:true}):deny()
+ }
  if(path==='search'){
   if(a.guest!==key)return deny()
   if(!apiKey)return reply({error:'disabled'},503)
@@ -125,7 +178,7 @@ export async function relay(req,db,path,apiKey){
    if(!c||!idOK(b.nonce)||!live)return reply({error:'command'},409)
    await q('INSERT OR IGNORE INTO events(room,at,nonce,command) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM rooms WHERE id=? AND guest=?) AND (SELECT count(*) FROM events WHERE room=?)<120',id,now,b.nonce,JSON.stringify(c),id,key,id).run()
   }
-  return reply({live,search:!!apiKey,label:a.code.slice(-4),state:live?JSON.parse(a.state):{}})
+  return reply({live,group:screenGroup(a,now),search:!!apiKey,label:a.code.slice(-4),state:live?JSON.parse(a.state):{}})
  }
  if(a.owner!==key)return deny()
  if(path==='resume'){
@@ -148,5 +201,5 @@ export async function relay(req,db,path,apiKey){
  if(state!==a.state||now-a.seen>10000)writes.push(q('UPDATE rooms SET seen=?,state=? WHERE id=?',now,state,id))
  if(writes.length)await db.batch(writes)
  const events=a.guest?(await q('SELECT seq,nonce,command FROM events WHERE room=? AND seq>? AND at>? ORDER BY seq LIMIT 30',id,Number.isSafeInteger(b.after)?b.after:0,now-20000).all()).results:[]
- return reply({paired:!!a.guest,check:a.waiting&&a.requested>now-45000?a.waiting.slice(-4).toUpperCase():null,events})
+ return reply({group:screenGroup(a,now,true),paired:!!a.guest,check:a.waiting&&a.requested>now-45000?a.waiting.slice(-4).toUpperCase():null,events})
 }

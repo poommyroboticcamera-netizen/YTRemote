@@ -2,7 +2,7 @@ import {build} from 'esbuild'
 import {existsSync,readFileSync as read,writeFileSync,mkdirSync,copyFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 for(const dir of ['.openai','server','drizzle'])mkdirSync('dist/'+dir,{recursive:true})
-for(const f of ['.openai/hosting.json','drizzle/0000_rooms.sql'])if(f!=='.openai/hosting.json'||existsSync(f))copyFileSync(f,'dist/'+f)
+for(const f of ['.openai/hosting.json','drizzle/0000_rooms.sql','drizzle/0001_screen_pairs.sql'])if(f!=='.openai/hosting.json'||existsSync(f))copyFileSync(f,'dist/'+f)
 const assets={}
 for(const [file,mime] of Object.entries({'index.html':'text/html','eq.html':'text/html','remote.html':'text/html','style.css':'text/css','ui.css':'text/css','manifest.webmanifest':'application/manifest+json','sky.svg':'image/svg+xml','icon.svg':'image/svg+xml','beam.png':'image/png'})){
  const route=file==='index.html'?'/':file==='eq.html'?'/eq':file==='remote.html'?'/remote':'/'+file

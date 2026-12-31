@@ -35,3 +35,9 @@ Typing searches the bundled metadata. If a browser blocks the catalog worker, th
 For optional online search, enable YouTube Data API v3 in Google Cloud and restrict an API key to that API. Set YOUTUBE_API_KEY as a server secret in the hosting environment, or in the process environment for local development. Keep its value out of source files, browser storage, URLs and logs. A key on a separate LAN player does not configure the hosted site.
 
 When configured, submitting a query from a paired remote uses the official video search endpoint. Local suggestions while typing do not consume API quota. The relay limits requests per IP, and YouTube quota and playback restrictions still apply. Leave the secret unset for local catalog and YouTube link handling only.
+
+## Two-screen playback
+
+Open the player on both devices. Pair the phone with the main display, then select **+ เพิ่มจอ** on the phone and approve the second screen's code or choose a previously paired device. The lead owns the queue. The second player follows the resolved video, transport and playback position, including after a reconnect. It starts muted. Tap **2 จอ** to enable audio or separate the screens. Both pages need to stay open. Independent buffering, browser autoplay rules and ads can cause drift.
+
+Apply the existing migration and then drizzle/0001_screen_pairs.sql in order on a new D1 database. The new table joins two individually authorized rooms. Removing either room also removes the relationship. The second player receives playback metadata without its peer's control keys, queue or WebRTC offer.

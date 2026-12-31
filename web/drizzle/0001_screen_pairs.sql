@@ -1,0 +1,6 @@
+CREATE TABLE screen_pairs (
+  lead TEXT PRIMARY KEY REFERENCES rooms(id) ON DELETE CASCADE,
+  follower TEXT NOT NULL UNIQUE REFERENCES rooms(id) ON DELETE CASCADE,
+  sound INTEGER NOT NULL DEFAULT 0,
+  CHECK (lead <> follower)
+);
