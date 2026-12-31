@@ -8,9 +8,9 @@
     <link rel="icon" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/beam.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="stylesheet" href="/style.css?v=192" />
+    <link rel="stylesheet" href="/style.css?v=ipad1" />
     <title>Beam · YouTube Remote</title>
-    <script defer src="/phone.js?v=192"></script>
+    <script defer src="/phone.js?v=ipad1"></script>
   </head>
   <body>
     <header>
@@ -112,11 +112,14 @@
           ><input
             id="query"
             name="q"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
             autocomplete="off"
             enterkeyhint="search"
             type="search"
             maxlength="2048"
-          /><button id="submitSearch" class="primary" data-t="search"></button>
+          /><button type="submit" id="submitSearch" class="primary" data-t="search"></button>
         </form>
         <div id="qrOptions" hidden>
           <a hidden id="openBeam" rel="noreferrer"></a>
@@ -160,7 +163,7 @@
           <a id="browseYT" hidden rel="noopener noreferrer" data-t="inside"></a>
           <p id="keyHint" hidden></p>
           <p id="scope" role="status"></p>
-          <div id="results"></div>
+          <div id="results" aria-live="polite" aria-relevant="additions"></div>
           <button id="moreResults" hidden data-t="more"></button>
         </section>
         <section id="line" tabindex="-1" data-label="queue" hidden>

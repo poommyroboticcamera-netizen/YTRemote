@@ -36,7 +36,38 @@ export function clean(c){
  if(['next','holdSkip'].includes(c.op)&&Number.isSafeInteger(c.rev))r.rev=c.rev
  return r
 }
-export async function relay(req,db,path){
+// Only the paired browser can request metadata. The key stays in the Worker.
+async function searchVideos(b,apiKey) {
+ const q=typeof b.q==='string'?b.q.trim():''
+ const cursor=b.cursor??''
+ if(!q||q.length>500||typeof cursor!=='string'||cursor.length>512||
+    !['date','relevance'].includes(b.order))return reply({error:'invalid'},400)
+ const url=new URL('https://www.googleapis.com/youtube/v3/search')
+ url.search=new URLSearchParams({part:'snippet',type:'video',q,order:b.order,maxResults:'25',
+  fields:'nextPageToken,items(id/videoId,snippet(title,channelTitle,liveBroadcastContent))'})
+ if(cursor)url.searchParams.set('pageToken',cursor)
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),6500)
+ try{
+  const result=await fetch(url,{redirect:'error',signal:controller.signal,headers:{'X-Goog-Api-Key':apiKey}})
+  if(!result.ok)return reply({error:'unavailable'},503)
+  const data=await result.json()
+  const items=[]
+  const seen=new Set()
+  const decode=text=>String(text||'').slice(0,300).replace(/&(amp|lt|gt|quot|#39);/g,(_,key)=>
+   ({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[key]))
+  for(const item of data.items||[]){
+   const id=item.id?.videoId
+   if(typeof id!=='string'||!/^[\w-]{11}$/.test(id)||seen.has(id))continue
+   seen.add(id)
+   items.push({id,title:decode(item.snippet?.title),channel:decode(item.snippet?.channelTitle),
+    live:item.snippet?.liveBroadcastContent==='live'})
+  }
+  return reply({items,next:data.nextPageToken!==cursor?data.nextPageToken||'':''})
+ }catch{return reply({error:'unavailable'},503)}
+ finally{clearTimeout(timer)}
+}
+export async function relay(req,db,path,apiKey){
  if(req.method!=='POST'||req.headers.get('origin')!==new URL(req.url).origin||!req.headers.get('content-type')?.startsWith('application/json'))return deny()
  const max=path==='sync'?160000:path==='remote'?16000:4096
  if(Number(req.headers.get('content-length'))>max)return deny()
@@ -79,6 +110,12 @@ export async function relay(req,db,path){
  const id=b.id
  const a=await q('SELECT * FROM rooms WHERE id=? AND seen>? AND (guest IS NOT NULL OR seen>?)',id,now-pairedTTL,now-1800000).first()
  if(!a)return deny()
+ if(path==='search'){
+  if(a.guest!==key)return deny()
+  if(!apiKey)return reply({error:'disabled'},503)
+  if(!await rate(10))return reply({error:'slow'},429)
+  return searchVideos(b,apiKey)
+ }
  if(path==='remote'){
   if(a.waiting===key&&a.requested>now-45000)return reply({waiting:true})
   if(a.guest!==key)return deny()
@@ -88,7 +125,7 @@ export async function relay(req,db,path){
    if(!c||!idOK(b.nonce)||!live)return reply({error:'command'},409)
    await q('INSERT OR IGNORE INTO events(room,at,nonce,command) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM rooms WHERE id=? AND guest=?) AND (SELECT count(*) FROM events WHERE room=?)<120',id,now,b.nonce,JSON.stringify(c),id,key,id).run()
   }
-  return reply({live,label:a.code.slice(-4),state:live?JSON.parse(a.state):{}})
+  return reply({live,search:!!apiKey,label:a.code.slice(-4),state:live?JSON.parse(a.state):{}})
  }
  if(a.owner!==key)return deny()
  if(path==='resume'){

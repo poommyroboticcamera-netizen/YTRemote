@@ -57,9 +57,17 @@ function searchPage(input, offset = 0) {
   if (!q) return { items: [], next: '', total: 0 }
   const dense = compact(q)
   const tokens = q.split(' ')
+  // Rank exact titles first. Also accept common Thai search prefixes and
+  // decoration such as “เพลงบอดี้สแลม official MV” when not part of the title.
+  const simple = q.replace(/^(?:เพลง|คลิป|วิดีโอ)\s*(?=.{3})/u, '')
+    .replace(/(?:\s+(?:official|music video|mv|lyrics?|audio))+$/u, '').trim()
+  const extra = simple !== q && simple.length >= 3 ? simple.split(' ') : null
   const matches = []
   for (const row of tracks) {
-    if (!row.fold.includes(dense) && !tokens.every((token) => row.fold.includes(token))) continue
+    if (!row.fold.includes(dense) && !tokens.every((token) => row.fold.includes(token))) {
+      if (extra && extra.every(token => row.fold.includes(token))) matches.push({rank:7,video:row.video})
+      continue
+    }
     const { name, who } = row
     let rank =
       name === q

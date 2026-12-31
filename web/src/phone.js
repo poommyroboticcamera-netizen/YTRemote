@@ -1,3 +1,4 @@
+import {catalogClient} from './catalog-client.js'
 import {read,save,remember,recent,forget} from './recent.js'
 import {direct} from './direct.js'
 import {post,key as newKey} from './common.js'
@@ -174,7 +175,10 @@ const words = {
   paused: ['พักอยู่', 'Paused'],
   loading: ['กำลังโหลด…', 'Loading…'],
   ended: ['เล่นจบแล้ว', 'Ended'],
-  none: ['ไม่พบในคลัง Beam ลองใช้คำสั้นลง', 'No local matches. Try a shorter query.'],
+  none: ['ไม่พบคลิปนี้ในคลัง Beam ลองใช้ชื่อคลิปสั้น ๆ หรือชื่อช่อง', 'No matches in Beam. Try a shorter title or a channel name.'],
+  catalogError: ['โหลดคลังไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วแตะลองอีกครั้ง', 'Could not load the library. Check your connection and retry.'],
+  onlineError: ['ค้นหา YouTube ไม่สำเร็จ ลองอีกครั้งหรือเลือกคลัง Beam', 'YouTube search failed. Retry or select Beam library.'],
+  libraryOnly: ['เว็บนี้ยังไม่ได้เปิดค้นหา YouTube โดยตรง ถ้ามีลิงก์คลิป วางในช่องค้นหาเพื่อเล่นได้เลย', 'Direct YouTube search is not enabled here. You can paste a video link to play it.'],
   emptyQueue: ['ยังไม่มีรายการในคิว', 'The queue is empty'],
   noResults: ['ลองพิมพ์ชื่อคลิปหรือช่อง', 'Type a video title or channel.'],
   badLink: ['ลิงก์ YouTube ไม่ถูกต้อง', 'Invalid YouTube link'],
@@ -310,6 +314,7 @@ let socket,
   results = null,
   lastQueue = '',
   busy = false
+let catalogFailed = false, youtubeEnabled = false
 let picks = [],
   topic = 'mix',
   round = 0,
@@ -571,6 +576,8 @@ function card(item, i, queued) {
   return c
 }
 function requestPicks() {
+  catalogFailed = false
+  if (!picks.length) drawPicks()
   send('recommend', { topic, round })
 }
 function drawPicks() {
@@ -593,7 +600,9 @@ function drawPicks() {
   strip.scrollLeft = left
   if (focused) strip.querySelector('.active').focus({ preventScroll: true })
   $('picks').replaceChildren(...picks.map((v, i) => card(v, i, false)))
-  if (!picks.length) $('picks').append(node('p', 'blank', t('loading')))
+  $('refresh').textContent=t(catalogFailed ? 'retrySearch' : 'refresh')
+  icon($('refresh'),'rotate')
+  if (!picks.length) $('picks').append(node('p', 'blank', t(catalogFailed ? 'catalogError' : 'loading')))
 }
 $('refresh').onclick = () => {
   round = (round + 1) % 10001
@@ -605,14 +614,12 @@ function drawResults() {
   const online = source === 'youtube',
     link = source === 'link'
   const canQuery = !!q && q.length <= 500 && !link
-  const handle = /^@[\p{L}\p{M}\p{N}._-]{1,100}$/u.test(q)
-  const configured = !!st?.search
-  const webSearch = false
+  const configured = youtubeEnabled
   $('qrOptions').hidden = true
-  text('shareHint', inside?t('inlineHint'):(lang?'Search Beam or paste a YouTube link':'ค้นในคลัง Beam หรือวางลิงก์ YouTube'))
+  text('shareHint', inside||configured?t('inlineHint'):(lang?'Search Beam or paste a YouTube link':'ค้นในคลัง Beam หรือวางลิงก์ YouTube'))
   text('submitSearch', t('search'))
   $('sources').hidden = !canQuery || !configured
-  $('newest').hidden = handle
+  $('newest').hidden = false
   for (const [id, active] of [
     ['onlineSearch', online && sortOrder === 'relevance'],
     ['newest', online && sortOrder === 'date'],
@@ -623,30 +630,22 @@ function drawResults() {
   }
   $('browseYT').hidden = !inside || !canQuery || (configured && online && busy)
   $('browseYT').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q)
-  $('keyHint').hidden = true
+  $('keyHint').hidden = inside || configured || busy || failed || !canQuery || !results || !!results.length
+  text('keyHint', t('libraryOnly'))
   const count = results?.length || 0
-  let caption = online
-    ? handle
-      ? t('uploads') + ' · ' + q
-      : 'YouTube'
-    : link
-      ? 'YouTube'
-      : webSearch
-        ? t('preview')
-        : t('scope')
+  let caption = online || link ? 'YouTube' : t('scope')
   if (results && !link && !failed) caption += ' · ' + count + (online ? '' : ' / ' + resultTotal)
-  text('scope', q && (!webSearch || count || link) ? caption : '')
+  text('scope', q ? caption : '')
   const more = $('moreResults')
   more.hidden = (!nextCursor && !failed) || !canQuery
   more.disabled = busy
   more.textContent = t(busy ? 'loading' : failed ? 'retrySearch' : 'more')
-  if (busy && webSearch && !appending) el.replaceChildren()
-  else if (busy && !appending)
+  if (busy && !appending)
     el.replaceChildren(node('p', 'blank', t(searchTimer && online ? 'waitingSearch' : 'loading')))
   else if (!count) {
     el.replaceChildren()
     if (!failed) {
-      if (!warning && !(webSearch && results))
+      if (!warning)
         el.append(node('p', 'blank', t(results ? (online ? 'noneYT' : 'none') : 'enterSearch')))
     }
   } else el.replaceChildren(...results.map((item, i) => card(item, i, false)))
@@ -673,7 +672,7 @@ $('clear').onclick = () => {
   page('discover')
   $('discover').focus({ preventScroll: true })
 }
-function findSongs(submitted, online = !!st?.search, order = 'relevance') {
+function findSongs(submitted, online = submitted && youtubeEnabled, order = 'relevance') {
   const q = $('query').value.trim()
   const fingerprint = JSON.stringify([q, online, order])
   if (submitted && !searchTimer && pendingQuery === fingerprint && view === 'library') return
@@ -696,20 +695,12 @@ function findSongs(submitted, online = !!st?.search, order = 'relevance') {
     drawResults()
     return
   }
-  if (!connected) {
-    toast(t('busy'))
-    return
-  }
   source = online ? 'youtube' : 'local'
-  if (online && !submitted && Array.from(q).length < 2) {
-    drawResults()
-    return
-  }
   busy = true
   const query = { q, seq, online, order }
   const run = () => {
     searchTimer = null
-    if (seq !== query.seq || !connected || view !== 'library') {
+    if (seq !== query.seq || view !== 'library') {
       busy = false
       return
     }
@@ -719,7 +710,7 @@ function findSongs(submitted, online = !!st?.search, order = 'relevance') {
   }
   if (submitted) run()
   else {
-    searchTimer = setTimeout(run, online ? 1100 : 180)
+    searchTimer = setTimeout(run, 180)
     drawResults()
   }
 }
@@ -727,7 +718,7 @@ $('onlineSearch').onclick = () => findSongs(true, true)
 $('newest').onclick = () => findSongs(true, true, 'date')
 $('localSearch').onclick = () => findSongs(true, false)
 $('moreResults').onclick = () => {
-  if (busy || !connected) return
+  if (busy) return
   if (!nextCursor) {
     findSongs(true, source === 'youtube', sortOrder)
     return
@@ -765,7 +756,7 @@ $('find').onsubmit = (e) => {
     return
   }
   if (
-    !st?.search &&
+    !youtubeEnabled &&
     q.length <= 500 &&
     !/^(https?:\/\/|(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\/)/i.test(q)
   ) {
@@ -866,7 +857,7 @@ function draw() {
     )
     return
   }
-  $('query').placeholder = inside?t('find'):(lang?'Beam or YouTube link':'ค้นใน Beam หรือวางลิงก์')
+  $('query').placeholder = inside||youtubeEnabled?t('find'):(lang?'Beam or YouTube link':'ค้นใน Beam หรือวางลิงก์')
   $('query').setAttribute('aria-label', $('query').placeholder)
   $('art').onerror = () => {
     $('art').style.visibility = 'hidden'
@@ -947,22 +938,43 @@ function draw() {
   }
 }
 
-let session=null,worker=null,pollTimer
-function catalog(message){
- if(!worker){
-  worker=new Worker('/catalog.js')
-  worker.onmessage=({data})=>{
-   if(data.picks){picks=data.picks;drawPicks();return}
-   if(data.seq!==seq)return
-   results=appending?[...(results||[]),...data.items]:data.items
-   nextCursor=data.next;resultTotal=data.total
-   failed=busy=appending=false;pendingQuery='';warning='';drawResults()
+let session=null,pollTimer
+function showSearch(data) {
+  if(data.seq!==seq)return
+  results=appending?[...(results||[]),...data.items]:data.items
+  nextCursor=data.next
+  resultTotal=data.total??results.length
+  failed=busy=appending=false
+  pendingQuery='';warning=''
+  drawResults()
+}
+function searchFailure(message,reason) {
+  if(message.seq!==seq)return
+  busy=appending=false
+  failed=true;pendingQuery='';warning=reason
+  drawResults()
+}
+const catalog=catalogClient(data=>{
+  if(data.picks){
+    catalogFailed=false;picks=data.picks;drawPicks()
+  }else showSearch(data)
+},message=>{
+  if(message.op==='recommend'){
+    catalogFailed=true;drawPicks()
+  }else searchFailure(message,'catalogError')
+})
+async function onlineSearch(query) {
+  const target=session
+  const {q,order,cursor}=query
+  try{
+    const result=await post('search',{...target,q,order,cursor})
+    if(target===session)showSearch({...result,seq:query.seq})
+  }catch(e){
+    if(target===session)searchFailure(query,e.message==='429'?'slow':'onlineError')
   }
-  worker.onerror=()=>{worker.terminate();worker=null;busy=false;toast(lang?'Catalog unavailable':'โหลดคลังไม่ได้ ลองอีกครั้ง')}
- }
- worker.postMessage(message)
 }
 function send(op,extra={}){
+ if(op==='search' && extra.online)return onlineSearch(extra)
  if(op==='recommend'||op==='search'){
   catalog({op,...extra,current:st?.now?.id});return
  }
@@ -990,7 +1002,7 @@ function clearSession(){
  generation++;clearTimeout(pollTimer);clearTimeout(eqTimer)
  for(const timer of pending.values())clearTimeout(timer)
  pending.clear();checking=false;chain=Promise.resolve();link.close()
- lastFast=0;eqRev=-1;session=null;st=null;connected=false;finished=true
+ youtubeEnabled=false;resetSearch();lastFast=0;eqRev=-1;session=null;st=null;connected=false;finished=true
  $('remote').hidden=true;$('join').hidden=false;$('notice').hidden=true
  $('pinForm').hidden=false;$('code').value=''
  if($('tone').open)$('tone').close()
@@ -1063,7 +1075,7 @@ for(let i=0;i<3;i++){
 }
 $('flat').onclick=()=>{for(let i=0;i<3;i++){$('eq'+i).value=0;db(i)}adjust(0)}
 function applyState(state,live){
- st={queue:[],phase:'idle',volume:75,position:0,duration:0,repeat:'off',...state,player:live,search:false,canOpen:false}
+ st={queue:[],phase:'idle',volume:75,position:0,duration:0,repeat:'off',...state,player:live,search:youtubeEnabled,canOpen:false}
  draw();drawTone()
 }
 function later(delay){
@@ -1108,6 +1120,7 @@ async function schedule(command){
   const result=await post('remote',target)
   if(session!==target)return
   if(result.waiting){later(680);return}
+  youtubeEnabled=result.search===true
   const first=$('remote').hidden
   connected=true;finished=false
   if(first){

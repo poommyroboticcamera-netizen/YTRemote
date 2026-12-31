@@ -27,3 +27,11 @@ Keep both windows open. Adjust the three bands on the paired phone or in the EQ 
 Click **เต็มจอ** beside the title on the playback device or press **F** with focus on the Beam page. Press **Esc** to exit. If the browser denies fullscreen, Beam expands the existing player in the current window. Use **ย่อกลับ** to leave this view.
 
 On Mac, Chrome's View menu controls whether the toolbar stays visible in fullscreen. The screen sharing indicator belongs to Chrome while tab audio is shared for EQ. Beam preserves the video aspect ratio and captions.
+
+## Browser search
+
+Typing searches the bundled metadata. If a browser blocks the catalog worker, the remote loads the same index in the page. Retry after a network error with **ลองอีกครั้ง**. Thai search also checks common prefixes like เพลง and คลิป.
+
+For optional online search, enable YouTube Data API v3 in Google Cloud and restrict an API key to that API. Set YOUTUBE_API_KEY as a server secret in the hosting environment, or in the process environment for local development. Keep its value out of source files, browser storage, URLs and logs. A key on a separate LAN player does not configure the hosted site.
+
+When configured, submitting a query from a paired remote uses the official video search endpoint. Local suggestions while typing do not consume API quota. The relay limits requests per IP, and YouTube quota and playback restrictions still apply. Leave the secret unset for local catalog and YouTube link handling only.
