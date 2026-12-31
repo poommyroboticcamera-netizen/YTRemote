@@ -126,9 +126,26 @@ strong{display:block;font:bold 1.95rem/1.4 ui-monospace,monospace;letter-spacing
 @media(max-width:610px){
  #desktopEq{padding-inline:9px;font-size:.9rem}
  #desktopEq svg{display:none}
+}
+@media(min-width:441px) and (max-width:610px){
  .bar:has(#desktopEq:not([hidden])) .volume input{display:none}
 }
-@media(max-width:380px){
- .bar:has(#desktopEq:not([hidden])){grid-template-columns:44px 1fr auto;gap:4px}
- .bar:has(#desktopEq:not([hidden])) .transport{justify-content:center;gap:2px}
+
+/* Wrap the pairing header and give playback controls their own row on narrow displays. */
+header { height:auto; min-height:clamp(70px,11vh,108px); flex-wrap:wrap; padding-block:10px; row-gap:8px }
+#pair, #request, #paired, .details > div, .volume { min-width:0; overflow-wrap:anywhere }
+#pair strong, #request strong { margin-top:4px; font-size:clamp(20px,5.6vw,30px); letter-spacing:.05em }
+#request button { min-height:48px; padding:8px 16px; border-radius:16px }
+#reject { background:#353141; width:100% }
+@media(max-width:440px) {
+  .bar { grid-template-columns:minmax(0,1fr) auto; gap:10px }
+  .bar .transport { grid-row:1; grid-column:1/-1; justify-content:center; gap:20px }
+  .bar .volume { max-width:none }
+  .bar .volume input { display:block }
+  .bar #desktopEq { white-space:normal; max-width:10em }
+  .timeline { gap:8px }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  header { min-height:54px; padding-block:5px }
+  #pair strong { margin-top:0 }
 }

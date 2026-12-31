@@ -1,4 +1,10 @@
-# Beam Remote 1.7 Adaptive
+# ติดตั้งหรือเปิด Beam
+
+- **เว็บ** เปิด [จอเล่น](https://beam-yt-remote.pgt1906.chatgpt.site/) ทิ้งไว้ แล้วสแกน QR จากมือถือ หรือกรอกรหัส 8 หลักบน [เว็บรีโมต](https://beam-yt-remote.pgt1906.chatgpt.site/remote) และยืนยันที่จอเล่น
+- **แอป Android 8 ขึ้นไป** ดาวน์โหลด [Beam 1.9.2](https://beam-yt-remote.pgt1906.chatgpt.site/Beam-1.9.2-Android.apk) แล้วเปิดไฟล์และเลือกติดตั้งหรืออัปเดตทับแอปเดิม เก็บข้อมูลแอปไว้เพื่อใช้ประวัติจอที่เคยจับคู่ [ตรวจสอบไฟล์บน GitHub](https://github.com/poommyroboticcamera-netizen/YTRemote/releases/tag/v1.9.2)
+- **โปรแกรมในเครือข่ายเดียวกัน** ใช้ชุดด้านล่าง ในแอป Android รุ่นใหม่ให้แตะ “เลือกจอ” แล้วเลือกเครื่องจากรายการ Wi-Fi หรือแตะ “ใส่ IP เอง”
+
+## Beam Remote 1.7 Adaptive
 
 [ดาวน์โหลดจาก GitHub](https://github.com/poommyroboticcamera-netizen/YTRemote/releases/tag/v1.7.0-adaptive)
 

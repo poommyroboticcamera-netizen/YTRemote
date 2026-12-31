@@ -43,7 +43,7 @@ public final class BeamActivity extends Activity {
     }
     private Button button(String label,int color,View.OnClickListener listener){
         Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(15);b.setTextColor(Color.WHITE);
-        b.setPadding(dp(12),dp(6),dp(12),dp(6));b.setMinHeight(dp(46));
+        b.setPadding(dp(12),dp(6),dp(12),dp(6));b.setMinHeight(dp(48));b.setMinWidth(0);b.setSingleLine(false);b.setMaxLines(Integer.MAX_VALUE);
         GradientDrawable d=new GradientDrawable();d.setCornerRadius(dp(14));d.setColor(color);b.setBackground(d);
         b.setOnClickListener(listener);return b;
     }
@@ -218,9 +218,9 @@ public final class BeamActivity extends Activity {
         String url=BeamQr.WEB.replace("/remote","/");
         LinearLayout bar=new LinearLayout(this);
         bar.setPadding(dp(8),dp(4),dp(8),dp(4));
-        bar.addView(button("กลับไปเลือกจอ",PANEL,v->choose()));
-        bar.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
-        eqButton=button("เปิด EQ",RED,v->toggleEq());bar.addView(eqButton);
+        bar.addView(button("เลือกจอ",PANEL,v->choose()),new LinearLayout.LayoutParams(0,-2,1));
+        bar.addView(new View(this),dp(10),1);
+        eqButton=button("เปิด EQ",RED,v->toggleEq());bar.addView(eqButton,new LinearLayout.LayoutParams(0,-2,1));
         root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
         web=new WebView(this);web.setBackgroundColor(BG);web.setKeepScreenOn(true);
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
@@ -228,7 +228,7 @@ public final class BeamActivity extends Activity {
         opts.setJavaScriptEnabled(true);opts.setDomStorageEnabled(true);
         opts.setAllowFileAccess(false);opts.setAllowContentAccess(false);
         opts.setMediaPlaybackRequiresUserGesture(false);
-        opts.setUserAgentString(opts.getUserAgentString()+" BeamDisplay/1.9.1");
+        opts.setUserAgentString(opts.getUserAgentString()+" BeamDisplay/1.9.2");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
@@ -266,7 +266,7 @@ public final class BeamActivity extends Activity {
         if(web!=null){web.stopLoading();web.destroy();web=null;}
     }
     private void select(String url){
-        if(url==null){toast("ตรวจ IP และพอร์ตตามที่แสดงบน Mac");return;}
+        if(url==null){toast("ตรวจ IP และพอร์ตที่แสดงบนคอมพิวเตอร์");return;}
         address=url;
         SharedPreferences.Editor edit=prefs.edit().putBoolean("tablet",BeamQr.WEB.equals(url));
         if(!BeamQr.WEB.equals(url)){
@@ -289,36 +289,30 @@ public final class BeamActivity extends Activity {
     }
     private void choose(){
         reset();prefs.edit().putBoolean("display",false).apply();choosing=true;shown.clear();
-        ScrollView scroll=new ScrollView(this);
-        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(24),dp(20),dp(20));scroll.addView(box);
-        root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
-        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.beam);box.addView(mark,dp(64),dp(64));
-        box.addView(text("เลือกจอที่จะเล่น",25,Color.WHITE));
-        box.addView(button("สแกน QR บนจอ",RED,v->startActivityForResult(new Intent(this,ScanActivity.class),182)));
-        box.addView(button("จอเว็บ • ใส่รหัสหรือเชื่อมต่ออีกครั้ง",PANEL,v->select(BeamQr.WEB)));
-        box.addView(button("ประวัติจอเว็บ",PANEL,v->{handoff="history";select(BeamQr.WEB);}));
-        box.addView(text("เปิดลิงก์ Beam ในเบราว์เซอร์ของเครื่องที่จะเล่น ไม่ต้องติดตั้งแอปบนจอ แล้วใช้มือถือสแกน QR หรือกรอกรหัส 8 หลัก",16,DIM));
-        box.addView(button("แชร์ลิงก์เปิดจอเล่น",PANEL,v->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,BeamQr.WEB.replace("/remote","/")),"ส่งลิงก์จอเล่น"))));
-        box.addView(button("ใช้เครื่องนี้เป็นจอเล่น • EQ",PANEL,v->display()));
-        box.addView(text("Mac หรือ PC",21,Color.WHITE));
-        box.addView(text("เปิด Beam 1.7 บน Mac แล้วใช้ Wi-Fi เดียวกัน แตะที่อยู่ที่ตรงกับหน้า QR ของคุณ แล้วใส่ PIN ครั้งแรก",16,DIM));
-        if(!shared.isEmpty())box.addView(text("มีคลิปจาก YouTube รออยู่",15,0xff77eac1));
+        ScreenChooser picker=new ScreenChooser(this,!shared.isEmpty());
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-1);
+        layout.gravity=Gravity.CENTER_HORIZONTAL;
+        root.addView(picker,layout);
+        picker.action("สแกน QR บนจอ",R.drawable.scan,v->startActivityForResult(new Intent(this,ScanActivity.class),182));
+        picker.action("ใส่รหัส 8 หลัก",R.drawable.number,v->{handoff="code";select(BeamQr.WEB);});
+        picker.action("ประวัติจอเว็บ",R.drawable.history,v->{handoff="history";select(BeamQr.WEB);});
+        picker.action("แชร์ลิงก์เปิดจอเล่น",R.drawable.share,v->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+            .setType("text/plain").putExtra(Intent.EXTRA_TEXT,BeamQr.WEB.replace("/remote","/")),"ส่งลิงก์จอเล่น")));
+        picker.action("ใช้เครื่องนี้เป็นจอเล่น • EQ",R.drawable.eq,v->display());
         String last=localUrl(prefs.getString("mac",""));
-        if(last!=null)box.addView(button("เปิดเครื่องเดิม  "+last.substring(7,last.length()-1),PANEL,v->select(last)));
+        if(last!=null){
+            shown.add(last);
+            picker.device("เครื่องล่าสุด",last,v->select(last));
+        }
         for(String value:prefs.getString("recent","").split(",")){
             String url=localUrl(value);
-            if(url!=null&&!url.equals(last))box.addView(button("เคยใช้  "+url.substring(7,url.length()-1),PANEL,v->select(url)));
+            if(url!=null&&shown.add(url))picker.device("เคยเชื่อมต่อ",url,v->select(url));
         }
-        servers=new LinearLayout(this);servers.setOrientation(LinearLayout.VERTICAL);box.addView(servers);
-        box.addView(text("ถ้าไม่พบ Mac ให้กรอกที่อยู่ใต้ QR",15,DIM));
-        EditText ip=new EditText(this);ip.setSingleLine();ip.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
-        ip.setHint("192.168.1.20:43880");ip.setTextColor(Color.WHITE);ip.setHintTextColor(DIM);box.addView(ip);
-        box.addView(button("เชื่อมต่อ",RED,v->select(localUrl(ip.getText().toString()))));
-        box.addView(text("เมื่อจับคู่แล้ว พิมพ์ชื่อคลิปใน Beam กดค้นหา แล้วเลือกคลิปเพื่อเล่นบน Mac",15,DIM));
+        servers=picker.manual(value->select(localUrl(value)));
         scan();
     }
     private void addServer(String url){
-        if(!choosing||url==null||!shown.add(url)||url.equals(address)||shown.size()>12)return;
+        if(!choosing||url==null||!shown.add(url)||shown.size()>12)return;
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(10);
         servers.addView(button("Beam   "+url.substring(7,url.length()-1),RED,v->select(url)),lp);
     }
@@ -410,12 +404,12 @@ public final class BeamActivity extends Activity {
         searchBar=new LinearLayout(this);
         searchBar.setGravity(Gravity.CENTER);
         searchBar.setPadding(dp(6),dp(5),dp(6),dp(5));
-        searchBar.addView(button("‹ Beam",PANEL,v->closeBrowser()));
+        searchBar.addView(button("‹ Beam",PANEL,v->closeBrowser()),new LinearLayout.LayoutParams(0,-2,1));
         Button play=button(BeamQr.WEB.equals(address)?"เล่นบนจอ":"เล่นบน Mac",RED,v->pick(false));
-        LinearLayout.LayoutParams mid=new LinearLayout.LayoutParams(0,-2,1);
+        LinearLayout.LayoutParams mid=new LinearLayout.LayoutParams(0,-2,1.4f);
         mid.setMargins(dp(6),0,dp(6),0);
         searchBar.addView(play,mid);
-        searchBar.addView(button("+ คิว",PANEL,v->pick(true)));
+        searchBar.addView(button("+ คิว",PANEL,v->pick(true)),new LinearLayout.LayoutParams(0,-2,0.8f));
         root.addView(searchBar,new LinearLayout.LayoutParams(-1,-2));
         browser=new WebView(this);
         browser.setBackgroundColor(BG);
@@ -447,17 +441,17 @@ public final class BeamActivity extends Activity {
     private void remote(){
         reset();prefs.edit().putBoolean("display",false).apply();choosing=false;
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(10),dp(5),dp(10),dp(4));
-        bar.addView(button("เลือกจอ",PANEL,v->choose()));
-        TextView addr=text(BeamQr.WEB.equals(address)?"จอเว็บ":Uri.parse(address).getHost(),12,DIM);addr.setGravity(Gravity.CENTER);
+        bar.addView(button("เลือกจอ",PANEL,v->choose()),new LinearLayout.LayoutParams(0,-2,1));
+        TextView addr=text(BeamQr.WEB.equals(address)?"จอเว็บ":Uri.parse(address).getHost(),12,DIM);addr.setGravity(Gravity.CENTER);addr.setSingleLine();addr.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bar.addView(addr,new LinearLayout.LayoutParams(0,-2,1));
-        bar.addView(button("ฟีดของฉัน",RED,v->accountFeed("/")));
+        bar.addView(button("ฟีดของฉัน",RED,v->accountFeed("/")),new LinearLayout.LayoutParams(0,-2,1));
         root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
         web=new WebView(this);web.setBackgroundColor(BG);
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         WebSettings opts=web.getSettings();
         opts.setJavaScriptEnabled(true);opts.setDomStorageEnabled(true);
         opts.setAllowFileAccess(false);opts.setAllowContentAccess(false);
-        opts.setUserAgentString(opts.getUserAgentString()+" BeamAndroid/1.9.1");
+        opts.setUserAgentString(opts.getUserAgentString()+" BeamAndroid/1.9.2");
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 Uri u=r.getUrl();
@@ -487,6 +481,7 @@ public final class BeamActivity extends Activity {
             }
         });
         String fragment=!handoff.isEmpty()?"#"+handoff:shared.isEmpty()?"":"#share="+shared;
+        if(BeamQr.WEB.equals(address)&&!shared.isEmpty()&&!handoff.isEmpty())fragment+="&share="+shared;
         handoff="";
         web.loadUrl(address+fragment);
     }

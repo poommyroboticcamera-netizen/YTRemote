@@ -8,7 +8,7 @@ for(const [file,mime] of Object.entries({'index.html':'text/html','eq.html':'tex
  const route=file==='index.html'?'/':file==='eq.html'?'/eq':file==='remote.html'?'/remote':'/'+file
  assets[route]=[mime,read('assets/'+file,file.endsWith('png')?'base64':'utf8')]
 }
-for(const apk of ['Beam-1.8-Android.apk','Beam-1.9-Android.apk','Beam-1.9.1-Android.apk']){
+for(const apk of ['Beam-1.8-Android.apk','Beam-1.9-Android.apk','Beam-1.9.1-Android.apk','Beam-1.9.2-Android.apk']){
  if(existsSync('assets/'+apk))assets['/'+apk]=['application/vnd.android.package-archive',read('assets/'+apk,'base64')]
 }
 for(const name of ['catalog','screen','phone','eq']){

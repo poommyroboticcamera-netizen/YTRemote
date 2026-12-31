@@ -1787,3 +1787,55 @@ dialog button{padding:10px 14px;min-height:46px;border-radius:14px;background:#3
 #bands input{grid-column:1/-1;width:100%;min-height:44px;touch-action:pan-y}
 #bands output{color:#ff9898;font-variant-numeric:tabular-nums}
 @media(max-width:390px){.mobile header{column-gap:5px}.mobile .brand{font-size:1.22rem;gap:5px}.mobile .brand img{width:30px}.mobile #status{font-size:.83rem}}
+
+/* Leave room for enlarged text, translated labels and Android's native toolbar. */
+.mobile header { gap: 8px 12px; }
+.mobile #status { margin-left: 0; }
+.mobile #lang, #recents { flex: none; }
+.mobile #join {
+  width: min(100% - 32px, 410px);
+  margin-block: clamp(12px, 5dvh, 64px);
+  padding: clamp(16px, 5vw, 28px);
+  overflow-wrap: anywhere;
+}
+#join h1 { font-size: 1.48rem; line-height: 1.4; }
+#join #pinForm { gap: 14px; }
+#pinForm > * { min-width: 0; min-height: 54px; height: auto; }
+#join #pinForm[hidden] { display: none; }
+#pinForm #code {
+  font-size: clamp(18px, 6.5vw, 26px);
+  letter-spacing: .18em;
+  padding-inline: 6px;
+  font-variant-numeric: tabular-nums;
+}
+#join :is(#apk, #back):not([hidden]) {
+  display: flex;
+  min-height: 48px;
+  margin: 12px 0 0;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  background: #30303c;
+  border-radius: 14px;
+  color: #ffb0ab;
+  text-decoration: none;
+}
+#joinMsg:empty { margin: 0; }
+#query, .volume input, #bands input, #recentList .resumeRoom { min-width: 0; }
+.mobile .modes, dialog .spread, #recentList article { flex-wrap: wrap; gap: 10px; }
+.mobile .modes button:not(#equalizer) { flex: 1 1 6em; }
+.mobile .modes button, nav button, dialog { overflow-wrap: anywhere; }
+#recentList .resumeRoom { flex-basis: 9em; }
+#bands label { gap: 4px 12px; }
+dialog { max-height: 85dvh; padding: clamp(14px, 4vw, 22px); }
+@media (max-width: 390px) {
+  .mobile header { gap: 6px 8px; }
+  .mobile #status { order: 1; flex-basis: 100%; }
+  .transport button:not(#play) { min-width: 44px; padding-inline: 4px; }
+  #play { width: 58px; height: 58px; }
+}
+@media (max-height: 420px) {
+  .mobile #join { margin-block: 8px; padding-block: 12px; }
+  .mobile #join .mark { display: none; }
+  .mobile #join h1, .mobile #join p { margin-block: 6px; }
+}

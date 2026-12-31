@@ -2,6 +2,9 @@ export default {
  async fetch(req,env){
   const path=new URL(req.url).pathname
   if(path.startsWith('/api/'))return relay(req,env.DB,path.slice(5))
+  if(path==='/Beam-1.9.2-Android.apk'&&!Object.hasOwn(assets,path)&&['GET','HEAD'].includes(req.method)){
+   return Response.redirect('https://raw.githubusercontent.com/poommyroboticcamera-netizen/YTRemote/8c0710d5868cd3e2df94aa91d6d5eb78322852de/Beam-1.9.2-Android.apk',302)
+  }
   if(path==='/Beam-1.8-Android.apk'&&!Object.hasOwn(assets,path)&&['GET','HEAD'].includes(req.method)){
    return Response.redirect('https://raw.githubusercontent.com/poommyroboticcamera-netizen/YTRemote/270793fc1ad38ea23838c3663ac5e52ddd91f346/Beam-1.8-Android.apk',302)
   }

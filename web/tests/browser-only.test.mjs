@@ -19,3 +19,17 @@ test('queue controls run on browsers without crypto.randomUUID',()=>{
  model.dispatch({op:'pick',uid})
  assert.equal(model.s.now.id,'0123456789a')
 })
+test('explicit pairing actions take priority over a remembered display',()=>{
+ const src=readFileSync('src/phone.js','utf8')
+ const startup=src.slice(src.lastIndexOf("const previous=read('beamRoom')"))
+ const previous={id:'a'.repeat(32),key:'b'.repeat(32)}
+ for(const [invite,want] of [['code','focus'],['history','history'],['','resume'],['c'.repeat(32)+'.'+'d'.repeat(32),'pair']]){
+  const calls=[]
+  vm.runInNewContext(startup,{
+   invite,read:()=>previous,recent:()=>[previous],statusLabel(){},
+   showRooms:()=>calls.push('history'),pair:()=>calls.push('pair'),
+   resume:()=>calls.push('resume'),$:id=>({focus:()=>{assert.equal(id,'code');calls.push('focus')}})
+  })
+  assert.deepEqual(calls,[want])
+ }
+})

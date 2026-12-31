@@ -327,7 +327,7 @@ let picks = [],
   source = 'local',
   warning = ''
 const fragment = new URLSearchParams(location.hash.slice(1))
-const invite=location.hash.slice(1)
+const invite=location.hash.slice(1).split('&',1)[0]
 if(invite)history.replaceState(null,'',location.pathname)
 $('back').hidden=android
 $('apk').hidden=!qrAndroid
@@ -1165,5 +1165,6 @@ if(/^[a-f0-9]{32}\.[a-f0-9]{32}$/.test(invite)){
  const saved=[previous,...recent()].find(item=>item?.id===id)
  if(saved)resume(saved);else pair({id,invite:token})
 }else if(invite==='history'){finished=true;statusLabel();showRooms()}
+else if(invite==='code'){finished=true;statusLabel();$('code').focus()}
 else if(previous)resume(previous)
 else{finished=true;statusLabel();if(recent().length)showRooms()}
